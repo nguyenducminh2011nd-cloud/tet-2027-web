@@ -1,48 +1,203 @@
-<!-- Trong section.tree-panel: thay .tree-stage bằng khối này -->
-<div class="tree-stage" id="treeStage">
-  <div class="tree-crown glass-pill" id="crownLabel">🌸 Cây chung • Chúc tất cả mọi người 🌸</div>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tết Đinh Mùi 2027 — Cây Hoa Đào Liquid Glass</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-crimson"></span>
+    <span class="orb orb-gold"></span>
+    <span class="orb orb-peach"></span>
+  </div>
 
-  <svg class="peach-tree-svg" viewBox="0 0 700 350" aria-hidden="true">
-    <defs>
-      <linearGradient id="barkWarm" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#9e5a44" />
-        <stop offset="50%" stop-color="#cf866a" />
-        <stop offset="100%" stop-color="#7c4230" />
-      </linearGradient>
-      <radialGradient id="canopyGlow" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stop-color="#ffd9e8" stop-opacity="0.7" />
-        <stop offset="65%" stop-color="#ff9ec4" stop-opacity="0.18" />
-        <stop offset="100%" stop-color="#ff9ec4" stop-opacity="0" />
-      </radialGradient>
-    </defs>
+  <header class="topbar glass">
+    <div class="brand">
+      <span class="badge" id="treeBadge">Cây chung Tết 2027</span>
+      <h1 id="pageTitle">Cây Hoa Đào Đinh Mùi 2027</h1>
+    </div>
+    <nav class="actions">
+      <button type="button" id="btnCreateTree" class="btn btn-primary">+ Tạo cây riêng</button>
+      <a href="?tree=main" id="linkMainTree" class="btn btn-glass">Cây chung (tất cả)</a>
+      <button type="button" id="btnGuide" class="btn btn-glass">Hướng dẫn chi tiết</button>
+    </nav>
+  </header>
 
-    <ellipse cx="350" cy="328" rx="180" ry="15" fill="rgba(255, 224, 178, 0.25)" />
-    <circle cx="195" cy="145" r="105" fill="url(#canopyGlow)" />
-    <circle cx="355" cy="112" r="125" fill="url(#canopyGlow)" />
-    <circle cx="515" cy="152" r="100" fill="url(#canopyGlow)" />
+  <main class="layout">
+    <section class="tree-panel glass">
+      <div class="mode-row">
+        <div class="mode-banner" id="modeBanner"></div>
+        <span class="sync-pill" id="syncStatus">Đang đồng bộ...</span>
+      </div>
 
-    <!-- Thân & cành đào uốn mềm + nhánh con -->
-    <g fill="none" stroke="url(#barkWarm)" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M336 328 C342 276, 344 236, 330 192 C282 162, 228 148, 156 142" stroke-width="20" />
-      <path d="M352 328 C350 282, 356 244, 376 204 C422 172, 474 156, 540 148" stroke-width="16" />
-      <path d="M338 206 C334 156, 346 118, 382 84" stroke-width="13" />
-      <path d="M326 190 C294 144, 266 112, 224 88" stroke-width="12" />
-      <path d="M254 158 L208 186 M220 148 L184 114 M398 186 L444 206 M442 164 L486 118 M352 132 L316 96" stroke-width="7" />
-    </g>
+      <div class="tree-stage" id="treeStage">
+        <div class="tree-crown glass-pill" id="crownLabel">🌸 Cây chung • Chúc tất cả mọi người 🌸</div>
 
-    <!-- Lá non xanh ngọc nhạt -->
-    <g fill="#86efac" opacity="0.72">
-      <ellipse cx="186" cy="134" rx="11" ry="5" transform="rotate(-28 186 134)" />
-      <ellipse cx="256" cy="104" rx="11" ry="5" transform="rotate(-18 256 104)" />
-      <ellipse cx="352" cy="86" rx="12" ry="5" transform="rotate(14 352 86)" />
-      <ellipse cx="456" cy="128" rx="11" ry="5" transform="rotate(26 456 128)" />
-      <ellipse cx="508" cy="156" rx="10" ry="5" transform="rotate(18 508 156)" />
-      <ellipse cx="222" cy="176" rx="10" ry="5" transform="rotate(-35 222 176)" />
-    </g>
+        <svg class="peach-tree-svg" viewBox="0 0 700 350" aria-hidden="true">
+          <defs>
+            <linearGradient id="barkWarm" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#9e5a44" />
+              <stop offset="50%" stop-color="#cf866a" />
+              <stop offset="100%" stop-color="#7c4230" />
+            </linearGradient>
+            <radialGradient id="canopyGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffd9e8" stop-opacity="0.72" />
+              <stop offset="65%" stop-color="#ff9ec4" stop-opacity="0.18" />
+              <stop offset="100%" stop-color="#ff9ec4" stop-opacity="0" />
+            </radialGradient>
+          </defs>
 
-    <!-- Nụ hoa đào & hoa 5 cánh sáng nhẹ bám sát cành -->
-    <g id="svgPeachBlossoms"></g>
-  </svg>
+          <ellipse cx="350" cy="328" rx="180" ry="15" fill="rgba(255, 224, 178, 0.25)" />
+          <circle cx="195" cy="145" r="108" fill="url(#canopyGlow)" />
+          <circle cx="355" cy="112" r="128" fill="url(#canopyGlow)" />
+          <circle cx="515" cy="152" r="105" fill="url(#canopyGlow)" />
 
-  <div class="blossoms-layer" id="blossomsLayer"></div>
-</div>
+          <g fill="none" stroke="url(#barkWarm)" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M336 328 C342 276, 344 236, 330 192 C282 162, 228 148, 156 142" stroke-width="20" />
+            <path d="M352 328 C350 282, 356 244, 376 204 C422 172, 474 156, 540 148" stroke-width="16" />
+            <path d="M338 206 C334 156, 346 118, 382 84" stroke-width="13" />
+            <path d="M326 190 C294 144, 266 112, 224 88" stroke-width="12" />
+            <path d="M254 158 L208 186 M220 148 L184 114 M398 186 L444 206 M442 164 L486 118 M352 132 L316 96" stroke-width="7" />
+          </g>
+
+          <g fill="#86efac" opacity="0.72">
+            <ellipse cx="186" cy="134" rx="11" ry="5" transform="rotate(-28 186 134)" />
+            <ellipse cx="256" cy="104" rx="11" ry="5" transform="rotate(-18 256 104)" />
+            <ellipse cx="352" cy="86" rx="12" ry="5" transform="rotate(14 352 86)" />
+            <ellipse cx="456" cy="128" rx="11" ry="5" transform="rotate(26 456 128)" />
+            <ellipse cx="508" cy="156" rx="10" ry="5" transform="rotate(18 508 156)" />
+            <ellipse cx="222" cy="176" rx="10" ry="5" transform="rotate(-35 222 176)" />
+          </g>
+
+          <g id="svgPeachBlossoms"></g>
+        </svg>
+
+        <div class="blossoms-layer" id="blossomsLayer"></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-group">
+          <button type="button" class="chip" data-filter="current">Chỉ cây này</button>
+          <button type="button" class="chip" data-filter="all">Cây chung (đồng bộ)</button>
+          <button type="button" class="chip" data-filter="24h">24 giờ qua</button>
+        </div>
+        <div class="share-mini">
+          <button type="button" id="btnRefreshWishes" class="btn btn-sm btn-glass">Làm mới</button>
+          <button type="button" id="btnCopyCurrent" class="btn btn-sm btn-glass">Copy link cây</button>
+          <button type="button" id="btnQrCurrent" class="btn btn-sm btn-glass">QR cây này</button>
+        </div>
+      </div>
+
+      <div class="wishes-grid" id="wishesList"></div>
+    </section>
+
+    <aside class="side-panel">
+      <div class="card glass">
+        <h2 id="formHeading">Treo lời chúc lên cây</h2>
+        <form id="wishForm">
+          <label for="authorInput">Tên người gửi</label>
+          <input id="authorInput" type="text" maxlength="40" required />
+          <div class="presets" id="authorChips">
+            <button type="button" class="preset" data-author="Ẩn danh">Ẩn danh</button>
+            <button type="button" class="preset" data-author="Bạn bè">Bạn bè</button>
+            <button type="button" class="preset" data-author="Gia đình">Gia đình</button>
+            <button type="button" class="preset" data-author="Tập thể lớp">Tập thể lớp</button>
+          </div>
+
+          <label for="messageInput">Lời chúc</label>
+          <textarea id="messageInput" rows="3" maxlength="240" required></textarea>
+          <div class="presets" id="presetChips">
+            <button type="button" class="preset" data-text="Vạn sự như ý, Đinh Mùi bình an!">Vạn sự như ý</button>
+            <button type="button" class="preset" data-text="Học hành đỗ đạt, bứt phá 2027!">Đỗ đạt 2027</button>
+            <button type="button" class="preset" data-text="Gia đình mạnh khỏe, tài lộc dồi dào!">Tài lộc dồi dào</button>
+          </div>
+
+          <button type="submit" id="btnSubmitWish" class="btn btn-primary full">Gửi lời chúc</button>
+          <p class="hint" id="cooldownText">Nháp tự lưu theo từng cây • Cooldown 30s</p>
+        </form>
+      </div>
+
+      <div class="card glass">
+        <h2>Gieo quẻ 6 hào đầu năm</h2>
+        <div class="hexagram" id="hexagramBox">Chưa gieo quẻ</div>
+        <p class="hex-desc" id="hexDesc">Bấm nút để gieo 6 hào nhận thông điệp Đinh Mùi 2027.</p>
+        <button type="button" id="btnDivinate" class="btn btn-accent full">Gieo quẻ ngay</button>
+      </div>
+
+      <div class="card glass">
+        <h2>Xuất thẻ chúc PNG (3 mẫu)</h2>
+        <div class="template-row">
+          <button type="button" class="tpl active" data-tpl="crimson">Đỏ Son</button>
+          <button type="button" class="tpl" data-tpl="gold">Hoàng Kim</button>
+          <button type="button" class="tpl" data-tpl="peach">Hoa Đào</button>
+        </div>
+        <button type="button" id="btnExportCard" class="btn btn-glass full">Tải thẻ PNG</button>
+      </div>
+    </aside>
+  </main>
+
+  <div class="modal hidden" id="treeModal" aria-hidden="true">
+    <div class="modal-box glass-modal">
+      <button type="button" class="close-btn" data-close="treeModal">×</button>
+      <h2>Tạo cây hoa đào riêng</h2>
+      <p class="muted">Nhận link/QR gửi bạn bè chúc nhau; lời chúc vẫn đồng bộ về Cây chung.</p>
+
+      <label for="newTreeName">Tên cây</label>
+      <input id="newTreeName" type="text" maxlength="50" />
+
+      <div class="presets tree-presets" id="treePresetChips">
+        <button type="button" class="preset" data-tree-name="Cây nhà mình">Cây nhà mình</button>
+        <button type="button" class="preset" data-tree-name="Góc lớp">Góc lớp</button>
+        <button type="button" class="preset" data-tree-name="Hội bạn thân">Hội bạn thân</button>
+        <button type="button" class="preset" data-tree-name="Cây cá nhân">Cây cá nhân</button>
+      </div>
+
+      <div class="presets tree-presets" id="treeTagChips">
+        <button type="button" class="preset" data-suffix="Đinh Mùi 2027">+ Đinh Mùi 2027</button>
+        <button type="button" class="preset" data-suffix="Sum vầy">+ Sum vầy</button>
+        <button type="button" class="preset" data-suffix="Bứt phá">+ Bứt phá</button>
+      </div>
+
+      <button type="button" id="btnGenerateTree" class="btn btn-primary full">Tạo link &amp; mã QR</button>
+
+      <div class="qr-result hidden" id="qrResultBox">
+        <div id="private-qr-box"></div>
+        <input id="generatedTreeUrl" type="text" readonly />
+        <div class="row-gap">
+          <button type="button" id="btnCopyGenerated" class="btn btn-sm btn-glass">Copy link</button>
+          <button type="button" id="btnDownloadQr" class="btn btn-sm btn-accent">Tải QR PNG</button>
+          <a id="btnOpenGenerated" href="#" class="btn btn-sm btn-glass">Mở cây</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="guideModal" aria-hidden="true">
+    <div class="modal-box glass-modal guide-wide">
+      <button type="button" class="close-btn" data-close="guideModal">×</button>
+      <h2>Hướng dẫn sử dụng chi tiết</h2>
+      <div class="guide-sections">
+        <div class="guide-item">
+          <h3>1. Tạo cây riêng cho bản thân / nhóm / gia đình</h3>
+          <p>Bấm <b>+ Tạo cây riêng</b>, chọn nhanh tên cây và gắn tag, nhận <b>link riêng + mã QR</b>. Gửi cho bạn bè để tự chúc nhau; trang mặc định lọc <b>Chỉ cây này</b>.</p>
+        </div>
+        <div class="guide-item">
+          <h3>2. Chúc tất cả mọi người (Cây chung)</h3>
+          <p>Vào <b>Cây chung (tất cả)</b> hoặc tab <b>Cây chung (đồng bộ)</b> để chúc tập thể và xem toàn bộ lời chúc từ mọi cây.</p>
+        </div>
+        <div class="guide-item">
+          <h3>3. Đồng bộ, nháp &amp; thẻ PNG</h3>
+          <p>Dữ liệu đồng bộ qua Supabase (kèm Realtime &amp; nút <b>Làm mới</b>). Nháp lưu riêng từng cây, cooldown 30s, có gieo quẻ 6 hào và tải thẻ PNG 3 mẫu.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script src="script.js"></script>
+</body>
+</html>
