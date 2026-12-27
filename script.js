@@ -1,16 +1,10 @@
 // === CẤU HÌNH SUPABASE ===
-// Thay SUPABASE_URL bằng Project URL thật từ Settings -> Data API (https://<ref>.supabase.co)
 const cfg = window.SUPABASE_CONFIG || {};
-const SUPABASE_URL = cfg.url || 'https://YOUR_PROJECT_REF.supabase.co';
+const SUPABASE_URL = (cfg.url || 'https://iuezvuzvnhscxkqdrccp.supabase.co').replace(/\/+$/, '');
 const SUPABASE_ANON_KEY = cfg.anonKey || 'sb_publishable_o8O08I4ZFykn4f7It54BmA_tr_8lhDq';
 
-const hasSupabaseConfig =
-  SUPABASE_URL.startsWith('https://') &&
-  !SUPABASE_URL.includes('YOUR_PROJECT_REF') &&
-  Boolean(SUPABASE_ANON_KEY);
-
 const sb =
-  hasSupabaseConfig && window.supabase?.createClient
+  window.supabase?.createClient && SUPABASE_URL.startsWith('https://')
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     : null;
 
@@ -35,6 +29,7 @@ const el = (id) => document.getElementById(id);
 
 function showToast(msg) {
   const t = el('toast');
+  if (!t) return;
   t.textContent = msg;
   t.classList.remove('hidden');
   clearTimeout(showToast._timer);
@@ -42,8 +37,12 @@ function showToast(msg) {
 }
 
 function escapeHtml(str = '') {
-  return str.replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  return String(str).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
   }[c]));
 }
 
@@ -59,10 +58,14 @@ function buildTreeUrl(treeId, treeName) {
 }
 
 function renderHeader() {
-  el('treeBadge').textContent =
-    currentTreeId === 'main' ? 'Cây chung Tết 2027' : `Cây riêng: ${currentTreeName}`;
-  el('pageTitle').textContent =
-    currentTreeId === 'main' ? 'Cây Hoa Đào Đinh Mùi 2027' : currentTreeName;
+  if (el('treeBadge')) {
+    el('treeBadge').textContent =
+      currentTreeId === 'main' ? 'Cây chung Tết 2027' : `Cây riêng: ${currentTreeName}`;
+  }
+  if (el('pageTitle')) {
+    el('pageTitle').textContent =
+      currentTreeId === 'main' ? 'Cây Hoa Đào Đinh Mùi 2027' : currentTreeName;
+  }
 
   document.querySelectorAll('.filter-group .chip').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.filter === activeFilter);
@@ -71,6 +74,7 @@ function renderHeader() {
 
 function renderBlossoms(count) {
   const layer = el('blossomsLayer');
+  if (!layer) return;
   const petals = Math.min(Math.max(count * 2, 12), 46);
   layer.innerHTML = '';
   for (let i = 0; i < petals; i++) {
@@ -100,35 +104,41 @@ function renderWishes(emptyMessage = 'Chưa có lời chúc nào trong bộ lọ
   const list = getFilteredWishes();
   renderBlossoms(list.length);
   const container = el('wishesList');
+  if (!container) return;
 
   if (!list.length) {
     container.innerHTML = `<p class="muted">${escapeHtml(emptyMessage)}</p>`;
     return;
   }
 
-  container.innerHTML = list.map((w) => {
-    const tName = w.tree_name || w.tree_id || 'Cây chung Tết 2027';
-    const timeLabel = w.created_at
-      ? new Date(w.created_at).toLocaleString('vi-VN', {
-          hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit'
-        })
-      : '';
-    return `
-      <article class="wish-card">
-        <div class="wish-meta">
-          <strong>${escapeHtml(w.author || 'Ẩn danh')}</strong>
-          <span>${timeLabel}</span>
-        </div>
-        <p>${escapeHtml(w.message || '')}</p>
-        <span class="wish-tree-tag">${escapeHtml(tName)}</span>
-      </article>
-    `;
-  }).join('');
+  container.innerHTML = list
+    .map((w) => {
+      const tName = w.tree_name || w.tree_id || 'Cây chung Tết 2027';
+      const timeLabel = w.created_at
+        ? new Date(w.created_at).toLocaleString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            day: '2-digit',
+            month: '2-digit'
+          })
+        : '';
+      return `
+        <article class="wish-card">
+          <div class="wish-meta">
+            <strong>${escapeHtml(w.author || 'Ẩn danh')}</strong>
+            <span>${escapeHtml(timeLabel)}</span>
+          </div>
+          <p>${escapeHtml(w.message || '')}</p>
+          <span class="wish-tree-tag">${escapeHtml(tName)}</span>
+        </article>
+      `;
+    })
+    .join('');
 }
 
 async function fetchWishes() {
   if (!sb) {
-    renderWishes('Chưa điền SUPABASE_URL thật trong script.js.');
+    renderWishes('Không khởi tạo được Supabase client.');
     return;
   }
 
@@ -140,7 +150,7 @@ async function fetchWishes() {
 
   if (error) {
     console.error('Supabase fetchWishes error:', error);
-    renderWishes(`Lỗi đồng bộ (${error.message || 'kiểm tra RLS SELECT bảng wishes'}).`);
+    renderWishes(`Lỗi tải lời chúc: ${error.message || 'kiểm tra RLS SELECT hoặc API key'}`);
     showToast('Không tải được lời chúc từ Supabase.');
     return;
   }
@@ -153,58 +163,66 @@ async function fetchWishes() {
 function loadDraft() {
   try {
     const raw = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}');
-    if (raw.author) el('authorInput').value = raw.author;
-    if (raw.message) el('messageInput').value = raw.message;
+    if (raw.author && el('authorInput')) el('authorInput').value = raw.author;
+    if (raw.message && el('messageInput')) el('messageInput').value = raw.message;
   } catch (_) {}
 }
 
 function saveDraft() {
-  localStorage.setItem(DRAFT_KEY, JSON.stringify({
-    author: el('authorInput').value,
-    message: el('messageInput').value
-  }));
+  localStorage.setItem(
+    DRAFT_KEY,
+    JSON.stringify({
+      author: el('authorInput')?.value || '',
+      message: el('messageInput')?.value || ''
+    })
+  );
 }
 
 function updateCooldownUI() {
   const until = Number(localStorage.getItem(CD_KEY) || 0);
   const left = Math.ceil((until - Date.now()) / 1000);
   const btn = el('btnSubmitWish');
+  const text = el('cooldownText');
+  if (!btn || !text) return;
+
   if (left > 0) {
     btn.disabled = true;
-    el('cooldownText').textContent = `Vui lòng đợi ${left}s trước khi gửi tiếp.`;
+    text.textContent = `Vui lòng đợi ${left}s trước khi gửi tiếp.`;
   } else {
     btn.disabled = false;
-    el('cooldownText').textContent = 'Nháp tự lưu theo từng cây • Cooldown 30s';
+    text.textContent = 'Nháp tự lưu theo từng cây • Cooldown 30s';
   }
 }
 
-el('authorInput').addEventListener('input', saveDraft);
-el('messageInput').addEventListener('input', saveDraft);
+el('authorInput')?.addEventListener('input', saveDraft);
+el('messageInput')?.addEventListener('input', saveDraft);
 
-el('presetChips').addEventListener('click', (e) => {
+el('presetChips')?.addEventListener('click', (e) => {
   const btn = e.target.closest('.preset');
-  if (!btn) return;
+  if (!btn || !el('messageInput')) return;
   el('messageInput').value = btn.dataset.text;
   saveDraft();
 });
 
-el('wishForm').addEventListener('submit', async (e) => {
+el('wishForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (!sb) return showToast('Hãy điền SUPABASE_URL thật trước.');
+  if (!sb) return showToast('Chưa khởi tạo được Supabase client.');
 
   const until = Number(localStorage.getItem(CD_KEY) || 0);
   if (Date.now() < until) return showToast('Đang trong thời gian chờ 30s.');
 
-  const author = el('authorInput').value.trim();
-  const message = el('messageInput').value.trim();
+  const author = (el('authorInput')?.value || '').trim();
+  const message = (el('messageInput')?.value || '').trim();
   if (!author || !message) return;
 
-  const { error } = await sb.from('wishes').insert([{
-    author,
-    message,
-    tree_id: currentTreeId,
-    tree_name: currentTreeName
-  }]);
+  const { error } = await sb.from('wishes').insert([
+    {
+      author,
+      message,
+      tree_id: currentTreeId,
+      tree_name: currentTreeName
+    }
+  ]);
 
   if (error) {
     console.error('Supabase insert error:', error);
@@ -213,14 +231,14 @@ el('wishForm').addEventListener('submit', async (e) => {
 
   localStorage.setItem(CD_KEY, String(Date.now() + COOLDOWN_MS));
   localStorage.removeItem(DRAFT_KEY);
-  el('messageInput').value = '';
+  if (el('messageInput')) el('messageInput').value = '';
   updateCooldownUI();
   showToast('Đã treo lời chúc & đồng bộ lên cây chính!');
   await fetchWishes();
 });
 
 // === BỘ LỌC ===
-document.querySelector('.filter-group').addEventListener('click', (e) => {
+document.querySelector('.filter-group')?.addEventListener('click', (e) => {
   const btn = e.target.closest('.chip');
   if (!btn) return;
   activeFilter = btn.dataset.filter;
@@ -236,22 +254,22 @@ const FORTUNES = [
   ['Cát lợi', 'Cơ hội mới mở ra, hợp tác ăn ý, đi xa gặp may.']
 ];
 
-el('btnDivinate').addEventListener('click', () => {
+el('btnDivinate')?.addEventListener('click', () => {
   const lines = Array.from({ length: 6 }, () => (Math.random() > 0.5 ? '━━━' : '━ ━'));
   const [title, desc] = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
-  el('hexagramBox').textContent = lines.join(' · ');
-  el('hexDesc').textContent = `${title}: ${desc}`;
+  if (el('hexagramBox')) el('hexagramBox').textContent = lines.join(' · ');
+  if (el('hexDesc')) el('hexDesc').textContent = `${title}: ${desc}`;
 });
 
 // === XUẤT THẺ PNG 3 MẪU ===
-document.querySelector('.template-row').addEventListener('click', (e) => {
+document.querySelector('.template-row')?.addEventListener('click', (e) => {
   const btn = e.target.closest('.tpl');
   if (!btn) return;
   activeTemplate = btn.dataset.tpl;
   document.querySelectorAll('.tpl').forEach((b) => b.classList.toggle('active', b === btn));
 });
 
-el('btnExportCard').addEventListener('click', () => {
+el('btnExportCard')?.addEventListener('click', () => {
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   canvas.height = 1350;
@@ -278,11 +296,10 @@ el('btnExportCard').addEventListener('click', () => {
   ctx.font = '36px sans-serif';
   ctx.fillText(currentTreeName, 540, 300);
 
-  const sample = (
-    el('messageInput').value.trim() ||
+  const sample =
+    (el('messageInput')?.value || '').trim() ||
     getFilteredWishes()[0]?.message ||
-    'Chúc mừng năm mới an khang thịnh vượng!'
-  );
+    'Chúc mừng năm mới an khang thịnh vượng!';
   ctx.font = 'bold 46px sans-serif';
   wrapText(ctx, `“${sample}”`, 540, 620, 860, 68);
 
@@ -314,21 +331,26 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
 }
 
 // === MODAL & MÃ QR CÂY RIÊNG ===
-function openModal(id) { el(id).classList.remove('hidden'); }
-function closeModal(id) { el(id).classList.add('hidden'); }
+function openModal(id) {
+  el(id)?.classList.remove('hidden');
+}
+function closeModal(id) {
+  el(id)?.classList.add('hidden');
+}
 
 document.addEventListener('click', (e) => {
-  const closeId = e.target.dataset.close;
+  const closeId = e.target.dataset?.close;
   if (closeId) closeModal(closeId);
-  if (e.target.classList.contains('modal')) e.target.classList.add('hidden');
+  if (e.target.classList?.contains('modal')) e.target.classList.add('hidden');
 });
 
-el('btnGuide').addEventListener('click', () => openModal('guideModal'));
-el('btnCreateTree').addEventListener('click', () => openModal('treeModal'));
+el('btnGuide')?.addEventListener('click', () => openModal('guideModal'));
+el('btnCreateTree')?.addEventListener('click', () => openModal('treeModal'));
 
 function renderQrForUrl(url) {
   lastGeneratedUrl = url;
   const box = el('private-qr-box');
+  if (!box || typeof QRCode === 'undefined') return;
   box.innerHTML = '';
   new QRCode(box, {
     text: url,
@@ -338,44 +360,49 @@ function renderQrForUrl(url) {
     colorLight: '#ffffff',
     correctLevel: QRCode.CorrectLevel.H
   });
-  el('generatedTreeUrl').value = url;
-  el('btnOpenGenerated').href = url;
-  el('qrResultBox').classList.remove('hidden');
+  if (el('generatedTreeUrl')) el('generatedTreeUrl').value = url;
+  if (el('btnOpenGenerated')) el('btnOpenGenerated').href = url;
+  el('qrResultBox')?.classList.remove('hidden');
 }
 
-el('btnGenerateTree').addEventListener('click', () => {
-  const rawName = el('newTreeName').value.trim();
+el('btnGenerateTree')?.addEventListener('click', () => {
+  const rawName = (el('newTreeName')?.value || '').trim();
   if (!rawName) return showToast('Nhập tên cây trước nhé.');
 
-  const slug = rawName
-    .toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd').replace(/Đ/g, 'd')
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-    + '-' + Math.random().toString(36).slice(2, 6);
+  const slug =
+    rawName
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'd')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') +
+    '-' +
+    Math.random().toString(36).slice(2, 6);
 
   renderQrForUrl(buildTreeUrl(slug, rawName));
   showToast('Đã tạo cây riêng & mã QR!');
 });
 
-el('btnQrCurrent').addEventListener('click', () => {
+el('btnQrCurrent')?.addEventListener('click', () => {
   renderQrForUrl(buildTreeUrl(currentTreeId, currentTreeName));
   openModal('treeModal');
 });
 
-el('btnCopyCurrent').addEventListener('click', async () => {
+el('btnCopyCurrent')?.addEventListener('click', async () => {
   await navigator.clipboard.writeText(buildTreeUrl(currentTreeId, currentTreeName));
   showToast('Đã copy link cây hiện tại.');
 });
 
-el('btnCopyGenerated').addEventListener('click', async () => {
+el('btnCopyGenerated')?.addEventListener('click', async () => {
   await navigator.clipboard.writeText(lastGeneratedUrl);
   showToast('Đã copy link cây riêng.');
 });
 
-el('btnDownloadQr').addEventListener('click', () => {
-  const canvas = el('private-qr-box').querySelector('canvas');
-  const img = el('private-qr-box').querySelector('img');
+el('btnDownloadQr')?.addEventListener('click', () => {
+  const canvas = el('private-qr-box')?.querySelector('canvas');
+  const img = el('private-qr-box')?.querySelector('img');
   const href = canvas ? canvas.toDataURL('image/png') : img?.src;
   if (!href) return showToast('Chưa có mã QR để tải.');
   const a = document.createElement('a');
