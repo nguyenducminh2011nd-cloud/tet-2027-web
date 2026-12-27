@@ -164,9 +164,24 @@ body.fx-off .ambient-bg, body.fx-off .blossoms-layer { display: none; }
 }
 .peach-tree-svg { width: 100%; max-width: 600px; height: auto; pointer-events: none; z-index: 1; }
 .tree-crown { position: absolute; top: 14px; z-index: 3; pointer-events: none; padding: 6px 16px; border-radius: 999px; background: rgba(45, 9, 13, 0.7); border: 1px solid var(--panel-border); font-size: 0.85rem; font-weight: 700; }
-.blossoms-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
-.blossom { position: absolute; font-size: 1rem; opacity: 0.8; animation: floatPetal 4.6s ease-in-out infinite; }
-@keyframes floatPetal { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+.blossoms-layer { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+
+.blossom-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  border: 1px solid rgba(255, 232, 196, 0.6);
+  background: rgba(136, 19, 55, 0.84);
+  color: #fff6ee;
+  border-radius: 999px;
+  padding: 5px 9px;
+  font-size: 0.88rem;
+  cursor: pointer;
+  z-index: 5;
+  transition: transform 0.15s ease;
+}
+.blossom-pin:hover { transform: translate(-50%, -50%) scale(1.12); }
+.blossom-pin.locked::after { content: " 🔒"; font-size: 0.72rem; }
 
 .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin: 14px 0; }
 .filter-group, .share-mini, .template-row, .row-gap, .presets { display: flex; flex-wrap: wrap; gap: 6px; }
