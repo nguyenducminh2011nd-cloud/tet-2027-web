@@ -60,12 +60,8 @@ function buildTreeUrl(treeId, treeName) {
 
 function renderHeader() {
   const isMain = currentTreeId === 'main';
-  if (el('treeBadge')) {
-    el('treeBadge').textContent = isMain ? 'Cây chung Tết 2027' : `Cây riêng: ${currentTreeName}`;
-  }
-  if (el('pageTitle')) {
-    el('pageTitle').textContent = isMain ? 'Cây Hoa Đào Đinh Mùi 2027' : currentTreeName;
-  }
+  if (el('treeBadge')) el('treeBadge').textContent = isMain ? 'Cây chung Tết 2027' : `Cây riêng: ${currentTreeName}`;
+  if (el('pageTitle')) el('pageTitle').textContent = isMain ? 'Cây Hoa Đào Đinh Mùi 2027' : currentTreeName;
   if (el('crownLabel')) {
     el('crownLabel').textContent = isMain
       ? '🌸 Cây chung • Chúc tất cả mọi người 🌸'
@@ -78,13 +74,51 @@ function renderHeader() {
   }
   if (el('modeBanner')) {
     el('modeBanner').innerHTML = isMain
-      ? 'Đang ở <b>Cây chung</b>: hiển thị mọi lời chúc đồng bộ. Muốn nhận QR cho nhóm/gia đình riêng, bấm <b>+ Tạo cây riêng</b>.'
-      : 'Đang ở <b>Cây riêng</b>: chia sẻ link/QR để bạn bè chúc nhau. Chuyển sang <b>Cây chung (đồng bộ)</b> để xem tất cả.';
+      ? 'Đang ở <b>Cây chung</b>: hiển thị mọi lời chúc đồng bộ. Muốn nhận QR riêng, bấm <b>+ Tạo cây riêng</b>.'
+      : 'Đang ở <b>Cây riêng</b>: gửi link/QR cho bạn bè chúc nhau. Chuyển sang <b>Cây chung (đồng bộ)</b> để xem tất cả.';
   }
-
   document.querySelectorAll('.filter-group .chip').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.filter === activeFilter);
   });
+}
+
+function renderSvgPeachBlossoms() {
+  const g = el('svgPeachBlossoms');
+  if (!g) return;
+
+  const buds = [
+    [156, 140, -35], [184, 114, -28], [224, 88, -20], [208, 186, -45],
+    [316, 96, -15], [382, 84, 22], [486, 118, 35], [540, 148, 42],
+    [444, 206, 48], [286, 134, -24], [362, 146, 18], [420, 152, 26]
+  ];
+
+  const flowers = [
+    [176, 132, 12], [204, 124, 9], [244, 106, 13], [278, 126, 10],
+    [326, 116, 14], [356, 104, 15], [388, 112, 11], [430, 140, 13],
+    [468, 138, 12], [506, 150, 11], [234, 162, 9], [398, 174, 10]
+  ];
+
+  const budMarkup = buds
+    .map(([x, y, rot]) => `<ellipse cx="${x}" cy="${y}" rx="5.5" ry="9.5" transform="rotate(${rot} ${x} ${y})" fill="#ff9ebb" />`)
+    .join('');
+
+  const flowerMarkup = flowers
+    .map(([x, y, r]) => {
+      const p = r * 0.68;
+      return `
+        <g transform="translate(${x},${y})">
+          <circle cx="0" cy="${-p}" r="${p * 0.72}" fill="#ffc4d6" />
+          <circle cx="${p}" cy="${-p * 0.25}" r="${p * 0.72}" fill="#ffd6e3" />
+          <circle cx="${p * 0.62}" cy="${p * 0.78}" r="${p * 0.72}" fill="#ffb3cb" />
+          <circle cx="${-p * 0.62}" cy="${p * 0.78}" r="${p * 0.72}" fill="#ffb3cb" />
+          <circle cx="${-p}" cy="${-p * 0.25}" r="${p * 0.72}" fill="#ffd6e3" />
+          <circle cx="0" cy="0" r="${r * 0.32}" fill="#ffe58f" />
+        </g>
+      `;
+    })
+    .join('');
+
+  g.innerHTML = budMarkup + flowerMarkup;
 }
 
 function renderBlossoms(count) {
@@ -94,13 +128,13 @@ function renderBlossoms(count) {
     [24, 34], [30, 22], [44, 24], [52, 18], [62, 26], [73, 35],
     [19, 44], [36, 40], [49, 36], [66, 42], [28, 52], [58, 50]
   ];
-  const total = Math.min(Math.max(count + 4, 8), 24);
+  const total = Math.min(Math.max(count + 4, 8), 22);
   layer.innerHTML = '';
 
   for (let i = 0; i < total; i++) {
     const span = document.createElement('span');
     span.className = 'blossom';
-    span.textContent = i % 5 === 0 ? '✨' : i % 3 === 0 ? '🌷' : '🌸';
+    span.textContent = i % 5 === 0 ? '✨' : '🌸';
     if (i < anchors.length) {
       span.style.left = `${anchors[i][0]}%`;
       span.style.top = `${anchors[i][1]}%`;
@@ -263,7 +297,6 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
   if (line) ctx.fillText(line, x, offsetY);
 }
 
-// Event delegation toàn cục (không phụ thuộc DOMContentLoaded)
 document.addEventListener('click', (e) => {
   const target = e.target;
   if (!(target instanceof Element)) return;
@@ -285,9 +318,30 @@ document.addEventListener('click', (e) => {
     return showToast('Đã copy link cây hiện tại.');
   }
 
+  const authorChip = target.closest('#authorChips .preset');
+  if (authorChip && el('authorInput')) {
+    el('authorInput').value = authorChip.dataset.author || '';
+    saveDraft();
+    return;
+  }
+
+  const treePreset = target.closest('#treePresetChips .preset');
+  if (treePreset && el('newTreeName')) {
+    el('newTreeName').value = treePreset.dataset.treeName || '';
+    return;
+  }
+
+  const treeTag = target.closest('#treeTagChips .preset');
+  if (treeTag && el('newTreeName')) {
+    const base = (el('newTreeName').value || 'Cây hoa đào').trim();
+    const suffix = treeTag.dataset.suffix || '';
+    el('newTreeName').value = base.includes(suffix) ? base : `${base} ${suffix}`.trim();
+    return;
+  }
+
   if (target.closest('#btnGenerateTree')) {
     const rawName = (el('newTreeName')?.value || '').trim();
-    if (!rawName) return showToast('Nhập tên cây trước nhé.');
+    if (!rawName) return showToast('Chọn hoặc nhập tên cây trước nhé.');
     const slug =
       rawName
         .toLowerCase()
@@ -298,10 +352,12 @@ document.addEventListener('click', (e) => {
     renderQrForUrl(buildTreeUrl(slug, rawName));
     return showToast('Đã tạo cây riêng & mã QR!');
   }
+
   if (target.closest('#btnCopyGenerated')) {
     navigator.clipboard?.writeText(lastGeneratedUrl);
     return showToast('Đã copy link cây riêng.');
   }
+
   if (target.closest('#btnDownloadQr')) {
     const canvas = el('private-qr-box')?.querySelector('canvas');
     const img = el('private-qr-box')?.querySelector('img');
@@ -314,7 +370,7 @@ document.addEventListener('click', (e) => {
     return;
   }
 
-  const preset = target.closest('.preset');
+  const preset = target.closest('#presetChips .preset');
   if (preset && el('messageInput')) {
     el('messageInput').value = preset.dataset.text || '';
     saveDraft();
@@ -421,6 +477,7 @@ function initApp() {
   if (initApp._done) return;
   initApp._done = true;
   renderHeader();
+  renderSvgPeachBlossoms();
   loadDraft();
   updateCooldownUI();
   setInterval(updateCooldownUI, 1000);
