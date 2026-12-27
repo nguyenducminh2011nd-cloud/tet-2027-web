@@ -9,6 +9,11 @@ const TET_TARGET_MS = new Date('2027-02-06T00:00:00+07:00').getTime();
 const COOLDOWN_MS = 30_000;
 const SAVED_TREE_KEY = 'tet2027_personal_tree';
 
+const FLOWER_SPOTS = [
+  [24, 34], [36, 26], [50, 22], [64, 28], [75, 38],
+  [29, 48], [43, 40], [57, 42], [70, 52], [49, 54]
+];
+
 const params = new URLSearchParams(window.location.search);
 let savedPersonal = null;
 try { savedPersonal = JSON.parse(localStorage.getItem(SAVED_TREE_KEY) || 'null'); } catch (_) {}
@@ -39,6 +44,10 @@ let realtimeChannel = null;
 const el = (id) => document.getElementById(id);
 const draftKey = () => `tet2027_draft_${currentTreeId}`;
 const cdKey = () => `tet2027_cd_${currentTreeId}`;
+
+function isTreeLocked() {
+  return Date.now() < TET_TARGET_MS && !previewUnlocked;
+}
 
 function showToast(msg) {
   const t = el('toast');
@@ -106,7 +115,7 @@ function updateCountdown() {
   if (el('cdMinutes')) el('cdMinutes').textContent = String(Math.floor((diff % 3_600_000) / 60_000)).padStart(2, '0');
   if (el('cdSeconds')) el('cdSeconds').textContent = String(Math.floor((diff % 60_000) / 1000)).padStart(2, '0');
   if (el('cdUnlockNote')) {
-    el('cdUnlockNote').textContent = (diff === 0 || previewUnlocked)
+    el('cdUnlockNote').textContent = !isTreeLocked()
       ? 'Đã mở khóa toàn bộ hoa đào Đinh Mùi 2027!'
       : 'Gửi lời chúc lên cây đào — đúng Giao thừa toàn bộ hoa sẽ tự mở khóa!';
   }
@@ -190,20 +199,35 @@ function renderHeader() {
 
   if (el('modeBanner')) {
     el('modeBanner').innerHTML = isMain
-      ? 'Đang ở <b>Cây chung</b>: hiển thị mọi lời chúc đồng bộ. Bấm <b>Cây riêng</b> ở trên để chuyển đổi.'
-      : `Đang ở <b>Cây riêng</b> (${escapeHtml(currentTreeName)}): gửi link/QR cho bạn bè chúc nhau. Bấm <b>Cây chung</b> để quay lại.`;
+      ? 'Đang ở <b>Cây chung</b>: bấm vào bông hoa trên cây để mở lời chúc (đang khóa tới Giao thừa).'
+      : `Đang ở <b>Cây riêng</b> (${escapeHtml(currentTreeName)}): gửi link/QR cho bạn bè chúc nhau.`;
   }
 
   document.querySelectorAll('.filter-group .chip').forEach((b) => b.classList.toggle('active', b.dataset.filter === activeFilter));
 }
 
-function renderBlossoms(count) {
+function renderBlossoms(wishes) {
   const layer = el('blossomsLayer');
   if (!layer) return;
-  const total = previewUnlocked ? 24 : Math.min(Math.max(count + 4, 6), 20);
-  layer.innerHTML = Array.from({ length: total }, (_, i) =>
-    `<span class="blossom" style="left:${(i*37)%86+7}%;top:${(i*23)%54+16}%;animation-delay:${(i%6)*0.4}s">${i%5===0?'✨':'🌸'}</span>`
-  ).join('');
+  const locked = isTreeLocked();
+  const items = (wishes || []).slice(0, FLOWER_SPOTS.length);
+  if (!items.length) {
+    layer.innerHTML = '';
+    return;
+  }
+  layer.innerHTML = items.map((w, i) => {
+    const [left, top] = FLOWER_SPOTS[i % FLOWER_SPOTS.length];
+    const wishId = escapeHtml(String(w.id ?? i));
+    return `
+      <button
+        type="button"
+        class="blossom-pin ${locked ? 'locked' : ''}"
+        style="left:${left}%;top:${top}%"
+        data-flower-wish="${wishId}"
+        title="${locked ? 'Đang khóa tới Giao thừa' : escapeHtml(w.author || 'Lời chúc')}"
+      >🌸</button>
+    `;
+  }).join('');
 }
 
 function getFilteredWishes() {
@@ -217,7 +241,7 @@ function getFilteredWishes() {
 
 function renderWishes() {
   const list = getFilteredWishes();
-  renderBlossoms(list.length);
+  renderBlossoms(list);
   const box = el('wishesList');
   if (!box) return;
   if (!list.length) {
@@ -310,6 +334,17 @@ document.addEventListener('click', async (e) => {
   const t = e.target;
   if (!(t instanceof Element)) return;
 
+  const flowerBtn = t.closest('[data-flower-wish]');
+  if (flowerBtn) {
+    if (isTreeLocked()) {
+      return showToast('Hoa đang khóa — đúng Giao thừa (06/02/2027) mới mở lời chúc!');
+    }
+    const wishId = flowerBtn.getAttribute('data-flower-wish');
+    const found = allWishes.find((w) => String(w.id) === String(wishId));
+    if (found) showToast(`${found.author || 'Ẩn danh'}: ${found.message || ''}`);
+    return;
+  }
+
   const closeId = t.closest('[data-close]')?.getAttribute('data-close');
   if (closeId) return closeModal(closeId);
   if (t.classList.contains('modal')) return t.classList.add('hidden');
@@ -326,8 +361,8 @@ document.addEventListener('click', async (e) => {
   if (t.closest('#btnPreviewUnlock')) {
     previewUnlocked = !previewUnlocked;
     updateCountdown();
-    renderBlossoms(getFilteredWishes().length);
-    return showToast(previewUnlocked ? 'Đang xem thử hoa nở toàn bộ.' : 'Đã về chế độ đếm ngược.');
+    renderWishes();
+    return showToast(previewUnlocked ? 'Đang xem thử mở khóa hoa.' : 'Đã bật lại khóa tới Giao thừa.');
   }
   if (t.closest('#btnToggleFx')) {
     fxEnabled = !fxEnabled;
