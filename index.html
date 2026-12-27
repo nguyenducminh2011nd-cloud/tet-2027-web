@@ -87,29 +87,52 @@
 
         <div class="tree-stage" id="treeStage">
           <div class="tree-crown" id="crownLabel">🌸 Cây chung • Chúc tất cả mọi người 🌸</div>
-          <svg class="peach-tree-svg" viewBox="0 0 700 340" aria-hidden="true">
+          <svg class="peach-tree-svg" viewBox="0 0 760 440" aria-hidden="true">
             <defs>
-              <linearGradient id="barkWarm" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#9e5a44" />
-                <stop offset="50%" stop-color="#cf866a" />
-                <stop offset="100%" stop-color="#7c4230" />
+              <linearGradient id="barkGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#8c4a38" />
+                <stop offset="48%" stop-color="#5d2c22" />
+                <stop offset="100%" stop-color="#3a1914" />
               </linearGradient>
-              <radialGradient id="canopyGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#ffd9e8" stop-opacity="0.65" />
-                <stop offset="100%" stop-color="#ff9ec4" stop-opacity="0" />
+              <linearGradient id="branchGrad" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stop-color="#5c2c22" />
+                <stop offset="100%" stop-color="#9c5947" />
+              </linearGradient>
+              <radialGradient id="canopySoft" cx="50%" cy="45%" r="55%">
+                <stop offset="0%" stop-color="#ff9ec2" stop-opacity="0.34" />
+                <stop offset="65%" stop-color="#e11d48" stop-opacity="0.10" />
+                <stop offset="100%" stop-color="#e11d48" stop-opacity="0" />
               </radialGradient>
+              <radialGradient id="groundAura" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f6c97b" stop-opacity="0.35" />
+                <stop offset="100%" stop-color="#f6c97b" stop-opacity="0" />
+              </radialGradient>
+              <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+                <feGaussianBlur stdDeviation="14" />
+              </filter>
             </defs>
-            <ellipse cx="350" cy="318" rx="180" ry="14" fill="rgba(255, 224, 178, 0.22)" />
-            <circle cx="205" cy="145" r="102" fill="url(#canopyGlow)" />
-            <circle cx="355" cy="112" r="122" fill="url(#canopyGlow)" />
-            <circle cx="505" cy="148" r="100" fill="url(#canopyGlow)" />
-            <g fill="none" stroke="url(#barkWarm)" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M336 318 C342 268, 344 230, 330 188 C282 158, 228 144, 156 138" stroke-width="19" />
-              <path d="M352 318 C350 274, 356 238, 376 200 C422 168, 474 152, 540 144" stroke-width="16" />
-              <path d="M338 202 C334 152, 346 116, 382 82" stroke-width="13" />
-              <path d="M326 186 C294 142, 266 110, 224 86" stroke-width="12" />
-              <path d="M254 154 L208 182 M220 144 L184 112 M398 182 L444 202 M442 160 L486 116 M352 128 L316 94" stroke-width="7" />
+
+            <ellipse cx="380" cy="185" rx="285" ry="145" fill="url(#canopySoft)" filter="url(#softGlow)" />
+            <ellipse cx="380" cy="404" rx="220" ry="22" fill="url(#groundAura)" />
+
+            <path d="M180 404 Q380 378 580 404 Q545 424 380 425 Q215 424 180 404 Z" fill="#2a1212" stroke="rgba(246,211,136,0.22)" stroke-width="1.2" />
+
+            <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M372 255 C315 215, 250 205, 175 218" stroke="#4a221b" stroke-width="9" />
+              <path d="M392 248 C452 206, 515 198, 592 214" stroke="#4a221b" stroke-width="8.5" />
+              <path d="M380 198 C355 150, 325 124, 282 118" stroke="#562820" stroke-width="8" />
+              <path d="M390 192 C432 146, 468 124, 514 126" stroke="#562820" stroke-width="7.5" />
+
+              <path d="M352 404 C368 355, 376 302, 366 244 C324 198, 258 176, 152 166" stroke="url(#barkGrad)" stroke-width="26" />
+              <path d="M386 404 C382 356, 388 310, 412 258 C462 208, 526 184, 616 172" stroke="url(#barkGrad)" stroke-width="20" />
+
+              <path d="M370 246 C366 182, 378 134, 412 88" stroke="url(#branchGrad)" stroke-width="15" />
+              <path d="M356 226 C306 164, 266 128, 214 104" stroke="url(#branchGrad)" stroke-width="13" />
+              <path d="M402 256 C458 214, 516 196, 578 192" stroke="url(#branchGrad)" stroke-width="11" />
+
+              <path d="M268 178 L212 204 M236 142 L192 132 M376 154 L334 114 M402 134 L456 104 M478 212 L532 238 M524 182 L572 152" stroke="url(#branchGrad)" stroke-width="6.5" />
             </g>
+
             <g id="svgPeachBlossoms"></g>
           </svg>
           <div class="blossoms-layer" id="blossomsLayer"></div>
