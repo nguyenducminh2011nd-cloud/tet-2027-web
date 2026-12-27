@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tết Đinh Mùi 2027 — Đếm Ngược &amp; Cây Hoa Đào</title>
+  <title>Tết Đinh Mùi 2027 — Cây Hoa Đào</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -25,14 +25,11 @@
       <button type="button" id="btnGuide" class="btn btn-glass btn-sm">Hướng dẫn</button>
       <button type="button" id="btnPreviewUnlock" class="btn btn-glass btn-sm">Xem thử mở khóa</button>
       <button type="button" id="btnToggleFx" class="btn btn-glass btn-sm">Hiệu ứng: BẬT</button>
-      <button type="button" id="btnCreateTree" class="btn btn-primary btn-sm">+ Tạo cây riêng</button>
-      <a href="?tree=main" class="btn btn-glass btn-sm">Cây chung</a>
     </nav>
   </header>
 
   <main class="container">
-    <!-- ĐẾM NGƯỢC TỚI GIAO THỪA -->
-    <section class="countdown-card glass-panel" id="countdownSection">
+    <section class="countdown-card glass-panel">
       <div class="cd-kicker">CHÀO XUÂN ĐINH MÙI 2027 • MÙNG 1 TẾT (06/02/2027)</div>
       <h2 class="cd-title">Đếm Ngược Tới Giao Thừa</h2>
       <div class="cd-grid">
@@ -46,7 +43,6 @@
       </p>
     </section>
 
-    <!-- GIEO QUẺ 6 HÀO (1 QUẺ / NGÀY + QUẺ BIẾN) -->
     <section class="fortune-card glass-panel">
       <div class="fortune-head">
         <div>
@@ -59,22 +55,38 @@
 
       <div class="fortune-body">
         <div class="hex-bars" id="hexBars" aria-hidden="true">
-          <span></span><span></span><span></span><span></span><span></span><span></span>
+          <div class="hex-row" data-line="6"><span></span></div>
+          <div class="hex-row" data-line="5"><span></span></div>
+          <div class="hex-row" data-line="4"><span></span></div>
+          <div class="hex-row" data-line="3"><span></span></div>
+          <div class="hex-row" data-line="2"><span></span></div>
+          <div class="hex-row" data-line="1"><span></span></div>
         </div>
         <div class="fortune-copy">
           <strong id="fortuneTitle">Sẵn sàng gieo quẻ</strong>
-          <p id="fortuneDesc">Hệ thống sẽ tung 6 hào mô phỏng, tính quẻ biến và lưu cố định cho hôm nay.</p>
+          <p id="fortuneDesc">Hệ thống sẽ tung 6 hào (từ dưới lên), đánh dấu hào động, tính quẻ biến và lưu cố định cho hôm nay.</p>
         </div>
       </div>
     </section>
 
-    <!-- CÂY ĐÀO & LỜI CHÚC -->
     <section class="layout">
       <div class="tree-panel glass-panel">
+        <!-- THANH CHUYỂN ĐỔI 2 GIAO DIỆN CHÍNH NGAY TRÊN CÂY -->
+        <div class="tree-switch-bar">
+          <div class="mode-switch" role="tablist" aria-label="Chế độ cây">
+            <button type="button" class="mode-btn active" id="modeMainBtn" data-mode="main">Cây chung</button>
+            <button type="button" class="mode-btn" id="modePersonalBtn" data-mode="personal">Cây riêng của tôi</button>
+          </div>
+          <div class="mode-actions">
+            <button type="button" id="btnSwitchQuick" class="btn btn-gold btn-sm">Chuyển sang cây riêng</button>
+            <button type="button" id="btnCreateTree" class="btn btn-primary btn-sm">+ Tạo / Đổi cây riêng</button>
+          </div>
+        </div>
+
         <div class="mode-banner" id="modeBanner"></div>
 
         <div class="tree-stage" id="treeStage">
-          <div class="tree-crown glass-pill" id="crownLabel">🌸 Cây chung • Chúc tất cả mọi người 🌸</div>
+          <div class="tree-crown" id="crownLabel">🌸 Cây chung • Chúc tất cả mọi người 🌸</div>
           <svg class="peach-tree-svg" viewBox="0 0 700 340" aria-hidden="true">
             <defs>
               <linearGradient id="barkWarm" x1="0" y1="0" x2="1" y2="1">
@@ -106,7 +118,7 @@
         <div class="toolbar">
           <div class="filter-group">
             <button type="button" class="chip" data-filter="current">Chỉ cây này</button>
-            <button type="button" class="chip" data-filter="all">Cây chung (đồng bộ)</button>
+            <button type="button" class="chip" data-filter="all">Tất cả (đồng bộ)</button>
             <button type="button" class="chip" data-filter="24h">24 giờ qua</button>
           </div>
           <div class="share-mini">
@@ -158,9 +170,9 @@
   <div class="modal hidden" id="treeModal" aria-hidden="true">
     <div class="modal-box glass-panel">
       <button type="button" class="close-btn" data-close="treeModal">×</button>
-      <h2>Tạo cây hoa đào riêng</h2>
-      <p class="muted">Nhận link/QR gửi bạn bè chúc nhau; lời chúc vẫn đồng bộ về Cây chung.</p>
-      <label for="newTreeName">Tên cây</label>
+      <h2>Tạo / Đổi cây riêng của bạn</h2>
+      <p class="muted">Hệ thống sẽ lưu cây này làm cây riêng mặc định để bạn chuyển đổi 1 chạm.</p>
+      <label for="newTreeName">Tên cây riêng</label>
       <input id="newTreeName" type="text" maxlength="50" />
       <div class="presets" id="treePresetChips">
         <button type="button" class="preset" data-tree-name="Cây nhà mình">Cây nhà mình</button>
@@ -170,16 +182,15 @@
       <div class="presets" id="treeTagChips">
         <button type="button" class="preset" data-suffix="Đinh Mùi 2027">+ Đinh Mùi 2027</button>
         <button type="button" class="preset" data-suffix="Sum vầy">+ Sum vầy</button>
-        <button type="button" class="preset" data-suffix="Bứt phá">+ Bứt phá</button>
       </div>
-      <button type="button" id="btnGenerateTree" class="btn btn-primary full">Tạo link &amp; mã QR</button>
+      <button type="button" id="btnGenerateTree" class="btn btn-primary full">Lưu &amp; tạo link / QR</button>
       <div class="qr-result hidden" id="qrResultBox">
         <div id="private-qr-box"></div>
         <input id="generatedTreeUrl" type="text" readonly />
         <div class="row-gap">
           <button type="button" id="btnCopyGenerated" class="btn btn-sm btn-glass">Copy link</button>
           <button type="button" id="btnDownloadQr" class="btn btn-sm btn-gold">Tải QR PNG</button>
-          <a id="btnOpenGenerated" href="#" class="btn btn-sm btn-glass">Mở cây</a>
+          <button type="button" id="btnApplyGenerated" class="btn btn-sm btn-primary">Chuyển sang cây này</button>
         </div>
       </div>
     </div>
@@ -189,9 +200,9 @@
     <div class="modal-box glass-panel">
       <button type="button" class="close-btn" data-close="guideModal">×</button>
       <h2>Hướng dẫn sử dụng</h2>
-      <p class="muted">1. Tạo cây riêng để gửi link/QR cho bạn bè tự chúc nhau (mặc định lọc Chỉ cây này).</p>
-      <p class="muted">2. Mở <b>Cây chung</b> để xem lời chúc đồng bộ từ mọi cây theo thời gian thực.</p>
-      <p class="muted">3. Mỗi ngày gieo 1 quẻ 6 hào có quẻ biến &amp; lưu cố định; đúng Giao thừa hoa mở khóa toàn bộ.</p>
+      <p class="muted">1. Mặc định vào <b>Cây chung</b>; bấm nút chuyển ngay trên cây để sang <b>Cây riêng của tôi</b>.</p>
+      <p class="muted">2. Tạo cây riêng 1 lần, hệ thống tự nhớ để gửi link/QR cho bạn bè chúc nhau.</p>
+      <p class="muted">3. Nút <b>Xóa</b> trên thẻ lời chúc sẽ xóa khỏi Supabase (nếu bật RLS DELETE cho anon).</p>
     </div>
   </div>
 
