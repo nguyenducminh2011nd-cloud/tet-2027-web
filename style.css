@@ -110,6 +110,9 @@ body.fx-off .ambient-bg, body.fx-off .blossoms-layer { display: none; }
 .tree-panel, .card { border-radius: 20px; padding: 18px; }
 
 .tree-switch-bar {
+  position: relative;
+  z-index: 5;
+  pointer-events: auto;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -138,7 +141,6 @@ body.fx-off .ambient-bg, body.fx-off .blossoms-layer { display: none; }
   background: linear-gradient(135deg, var(--gold-1), var(--gold-2));
   color: #26090c;
 }
-.mode-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .mode-banner {
   padding: 10px 14px;
