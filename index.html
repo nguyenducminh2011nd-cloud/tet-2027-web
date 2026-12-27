@@ -22,25 +22,50 @@
     </div>
     <nav class="actions">
       <button type="button" id="btnCreateTree" class="btn btn-primary">+ Tạo cây riêng</button>
-      <a href="?tree=main" id="linkMainTree" class="btn btn-glass">Về cây chính</a>
-      <button type="button" id="btnGuide" class="btn btn-glass">Hướng dẫn</button>
+      <a href="?tree=main" id="linkMainTree" class="btn btn-glass">Cây chung (tất cả)</a>
+      <button type="button" id="btnGuide" class="btn btn-glass">Hướng dẫn chi tiết</button>
     </nav>
   </header>
 
   <main class="layout">
     <section class="tree-panel glass">
+      <div class="mode-banner" id="modeBanner"></div>
+
       <div class="tree-stage" id="treeStage">
         <div class="lantern lantern-l">🏮</div>
         <div class="lantern lantern-r">🏮</div>
-        <div class="tree-crown glass-pill">🌸 Đinh Mùi 2027 • Vạn Sự Như Ý 🌸</div>
+        <div class="tree-crown glass-pill" id="crownLabel">🌸 Đinh Mùi 2027 • Vạn Sự Như Ý 🌸</div>
+
+        <!-- Cây đào SVG uốn cành thay cho thanh nâu rời -->
+        <svg class="peach-tree-svg" viewBox="0 0 600 320" aria-hidden="true">
+          <defs>
+            <linearGradient id="barkGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#3b1b12" />
+              <stop offset="50%" stop-color="#7c3f2a" />
+              <stop offset="100%" stop-color="#35160e" />
+            </linearGradient>
+          </defs>
+          <ellipse cx="300" cy="302" rx="140" ry="14" fill="rgba(255, 200, 140, 0.22)" />
+          <path
+            d="M278 302 C284 252, 290 218, 286 172 C250 144, 202 128, 152 122
+               M294 216 C332 178, 378 152, 444 136
+               M298 184 C300 138, 314 102, 344 76
+               M287 174 C264 128, 244 96, 214 78
+               M312 302 C306 254, 304 222, 312 192"
+            fill="none"
+            stroke="url(#barkGrad)"
+            stroke-width="18"
+            stroke-linecap="round"
+          />
+        </svg>
+
         <div class="blossoms-layer" id="blossomsLayer"></div>
-        <div class="trunk"></div>
       </div>
 
       <div class="toolbar">
         <div class="filter-group">
-          <button type="button" class="chip active" data-filter="all">Tất cả (đồng bộ)</button>
           <button type="button" class="chip" data-filter="current">Chỉ cây này</button>
+          <button type="button" class="chip" data-filter="all">Cây chung (đồng bộ)</button>
           <button type="button" class="chip" data-filter="24h">24 giờ qua</button>
         </div>
         <div class="share-mini">
@@ -54,7 +79,7 @@
 
     <aside class="side-panel">
       <div class="card glass">
-        <h2>Treo lời chúc lên cây</h2>
+        <h2 id="formHeading">Treo lời chúc lên cây</h2>
         <form id="wishForm">
           <label for="authorInput">Tên của bạn</label>
           <input id="authorInput" type="text" maxlength="40" placeholder="Ví dụ: Minh" required />
@@ -97,7 +122,7 @@
     <div class="modal-box glass-modal">
       <button type="button" class="close-btn" data-close="treeModal">×</button>
       <h2>Tạo cây hoa đào riêng</h2>
-      <p class="muted">Lời chúc gửi vào cây riêng sẽ tự động đồng bộ lên cây chính.</p>
+      <p class="muted">Gửi link/QR cho bạn bè để tự chúc nhau trên cây riêng; đồng thời lời chúc vẫn đồng bộ về Cây chung.</p>
       <label for="newTreeName">Tên cây của bạn</label>
       <input id="newTreeName" type="text" maxlength="50" placeholder="Ví dụ: Cây nhà Minh / 10A9 Đinh Mùi" />
       <button type="button" id="btnGenerateTree" class="btn btn-primary full">Tạo link &amp; mã QR</button>
@@ -114,17 +139,25 @@
     </div>
   </div>
 
-  <!-- Modal hướng dẫn -->
+  <!-- Modal hướng dẫn chi tiết -->
   <div class="modal hidden" id="guideModal" aria-hidden="true">
-    <div class="modal-box glass-modal">
+    <div class="modal-box glass-modal guide-wide">
       <button type="button" class="close-btn" data-close="guideModal">×</button>
-      <h2>Hướng dẫn nhanh</h2>
-      <ol class="guide-list">
-        <li><b>Cây chính</b> hiển thị toàn bộ lời chúc đã đồng bộ từ mọi cây riêng.</li>
-        <li>Bấm <b>+ Tạo cây riêng</b> để nhận link + mã QR gửi bạn bè, gia đình.</li>
-        <li>Mỗi lần gửi lời chúc có cooldown 30 giây; nháp được tự lưu riêng cho từng cây.</li>
-        <li>Dùng <b>Gieo quẻ 6 hào</b> hoặc <b>Tải thẻ PNG</b> để đăng Facebook, TikTok.</li>
-      </ol>
+      <h2>Hướng dẫn sử dụng chi tiết</h2>
+      <div class="guide-sections">
+        <div class="guide-item">
+          <h3>1. Tạo cây riêng &amp; nhờ bạn bè chúc nhau</h3>
+          <p>Bấm <b>+ Tạo cây riêng</b>, nhập tên cây (ví dụ: <i>Góc 10A9</i> hoặc <i>Gia đình Đinh Mùi</i>), nhận <b>link riêng + mã QR</b>. Gửi cho bạn bè/người thân quét để họ treo lời chúc riêng cho bạn. Khi mở cây riêng, bộ lọc mặc định là <b>Chỉ cây này</b>.</p>
+        </div>
+        <div class="guide-item">
+          <h3>2. Gửi lời chúc cho tất cả mọi người (Cây chung)</h3>
+          <p>Nếu muốn chúc cộng đồng hoặc xem toàn bộ lời chúc từ mọi cây, bấm <b>Cây chung (tất cả)</b> hoặc chọn tab <b>Cây chung (đồng bộ)</b>.</p>
+        </div>
+        <div class="guide-item">
+          <h3>3. Nháp, cooldown &amp; chia sẻ</h3>
+          <p>Mỗi cây lưu nháp riêng tự động; gửi lời chúc có cooldown <b>30 giây</b> để hạn chế spam. Bạn có thể <b>Gieo quẻ 6 hào</b> và <b>Tải thẻ PNG</b> (3 mẫu màu) để đăng Story/TikTok.</p>
+        </div>
+      </div>
     </div>
   </div>
 
