@@ -71,16 +71,13 @@
 
     <section class="layout">
       <div class="tree-panel glass-panel">
-        <!-- THANH CHUYỂN ĐỔI 2 GIAO DIỆN CHÍNH NGAY TRÊN CÂY -->
+        <!-- 1 CỤM CHUYỂN ĐỔI + 1 NÚT TẠO/ĐỔI CÂY -->
         <div class="tree-switch-bar">
           <div class="mode-switch" role="tablist" aria-label="Chế độ cây">
             <button type="button" class="mode-btn active" id="modeMainBtn" data-mode="main">Cây chung</button>
-            <button type="button" class="mode-btn" id="modePersonalBtn" data-mode="personal">Cây riêng của tôi</button>
+            <button type="button" class="mode-btn" id="modePersonalBtn" data-mode="personal">Cây riêng</button>
           </div>
-          <div class="mode-actions">
-            <button type="button" id="btnSwitchQuick" class="btn btn-gold btn-sm">Chuyển sang cây riêng</button>
-            <button type="button" id="btnCreateTree" class="btn btn-primary btn-sm">+ Tạo / Đổi cây riêng</button>
-          </div>
+          <button type="button" id="btnCreateTree" class="btn btn-primary btn-sm">Tạo / Đổi cây</button>
         </div>
 
         <div class="mode-banner" id="modeBanner"></div>
@@ -200,9 +197,9 @@
     <div class="modal-box glass-panel">
       <button type="button" class="close-btn" data-close="guideModal">×</button>
       <h2>Hướng dẫn sử dụng</h2>
-      <p class="muted">1. Mặc định vào <b>Cây chung</b>; bấm nút chuyển ngay trên cây để sang <b>Cây riêng của tôi</b>.</p>
+      <p class="muted">1. Mặc định vào <b>Cây chung</b>; bấm <b>Cây riêng</b> ngay trên cây để chuyển đổi.</p>
       <p class="muted">2. Tạo cây riêng 1 lần, hệ thống tự nhớ để gửi link/QR cho bạn bè chúc nhau.</p>
-      <p class="muted">3. Nút <b>Xóa</b> trên thẻ lời chúc sẽ xóa khỏi Supabase (nếu bật RLS DELETE cho anon).</p>
+      <p class="muted">3. Nút <b>Xóa</b> trên thẻ lời chúc sẽ xóa khỏi Supabase (nếu bật RLS DELETE).</p>
     </div>
   </div>
 
