@@ -1,7 +1,19 @@
 // === CẤU HÌNH SUPABASE ===
-const SUPABASE_URL = 'https://YOUR_PROJECT_REF.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Có thể điền trực tiếp ở đây hoặc gán qua window.SUPABASE_CONFIG trước khi load script.js
+const cfg = window.SUPABASE_CONFIG || {};
+const SUPABASE_URL = cfg.url || 'https://YOUR_PROJECT_REF.supabase.co';
+const SUPABASE_ANON_KEY = cfg.anonKey || 'YOUR_SUPABASE_ANON_KEY';
+
+const hasSupabaseConfig =
+  SUPABASE_URL.startsWith('https://') &&
+  !SUPABASE_URL.includes('YOUR_PROJECT_REF') &&
+  SUPABASE_ANON_KEY &&
+  !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY');
+
+const sb =
+  hasSupabaseConfig && window.supabase?.createClient
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
 
 // === NHẬN DIỆN CÂY TỪ URL ===
 const params = new URLSearchParams(window.location.search);
@@ -27,7 +39,7 @@ function showToast(msg) {
   t.textContent = msg;
   t.classList.remove('hidden');
   clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => t.classList.add('hidden'), 2600);
+  showToast._timer = setTimeout(() => t.classList.add('hidden'), 2800);
 }
 
 function escapeHtml(str = '') {
@@ -60,12 +72,12 @@ function renderHeader() {
 
 function renderBlossoms(count) {
   const layer = el('blossomsLayer');
-  const petals = Math.min(Math.max(count * 2, 10), 42);
+  const petals = Math.min(Math.max(count * 2, 12), 46);
   layer.innerHTML = '';
   for (let i = 0; i < petals; i++) {
     const span = document.createElement('span');
     span.className = 'blossom';
-    span.textContent = i % 5 === 0 ? '🏮' : '🌸';
+    span.textContent = i % 6 === 0 ? '✨' : i % 4 === 0 ? '🏮' : '🌸';
     span.style.left = `${(i * 37) % 94 + 2}%`;
     span.style.top = `${(i * 29) % 72 + 4}%`;
     span.style.animationDelay = `${(i % 7) * 0.45}s`;
@@ -85,20 +97,22 @@ function getFilteredWishes() {
   });
 }
 
-function renderWishes() {
+function renderWishes(emptyMessage = 'Chưa có lời chúc nào trong bộ lọc này.') {
   const list = getFilteredWishes();
   renderBlossoms(list.length);
   const container = el('wishesList');
 
   if (!list.length) {
-    container.innerHTML = '<p class="muted">Chưa có lời chúc nào trong bộ lọc này.</p>';
+    container.innerHTML = `<p class="muted">${escapeHtml(emptyMessage)}</p>`;
     return;
   }
 
   container.innerHTML = list.map((w) => {
     const tName = w.tree_name || w.tree_id || 'Cây chung Tết 2027';
     const timeLabel = w.created_at
-      ? new Date(w.created_at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })
+      ? new Date(w.created_at).toLocaleString('vi-VN', {
+          hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit'
+        })
       : '';
     return `
       <article class="wish-card">
@@ -114,6 +128,11 @@ function renderWishes() {
 }
 
 async function fetchWishes() {
+  if (!sb) {
+    renderWishes('Chưa cấu hình SUPABASE_URL / SUPABASE_ANON_KEY trong script.js.');
+    return;
+  }
+
   const { data, error } = await sb
     .from('wishes')
     .select('*')
@@ -121,10 +140,12 @@ async function fetchWishes() {
     .limit(120);
 
   if (error) {
-    console.error(error);
+    console.error('Supabase fetchWishes error:', error);
+    renderWishes(`Lỗi đồng bộ (${error.message || 'kiểm tra RLS SELECT bảng wishes'}).`);
     showToast('Không tải được lời chúc từ Supabase.');
     return;
   }
+
   allWishes = data || [];
   renderWishes();
 }
@@ -170,6 +191,8 @@ el('presetChips').addEventListener('click', (e) => {
 
 el('wishForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!sb) return showToast('Hãy điền SUPABASE_URL và ANON_KEY trước.');
+
   const until = Number(localStorage.getItem(CD_KEY) || 0);
   if (Date.now() < until) return showToast('Đang trong thời gian chờ 30s.');
 
@@ -185,8 +208,8 @@ el('wishForm').addEventListener('submit', async (e) => {
   }]);
 
   if (error) {
-    console.error(error);
-    return showToast('Gửi lời chúc thất bại.');
+    console.error('Supabase insert error:', error);
+    return showToast(error.message || 'Gửi lời chúc thất bại.');
   }
 
   localStorage.setItem(CD_KEY, String(Date.now() + COOLDOWN_MS));
@@ -236,9 +259,9 @@ el('btnExportCard').addEventListener('click', () => {
   const ctx = canvas.getContext('2d');
 
   const palettes = {
-    crimson: ['#7f1d1d', '#b91c1c', '#fef3c7'],
-    gold: ['#78350f', '#d97706', '#fffbeb'],
-    peach: ['#9d174d', '#fbcfe8', '#fff1f2']
+    crimson: ['#4a060f', '#be123c', '#fef3c7'],
+    gold: ['#451a03', '#d97706', '#fffbeb'],
+    peach: ['#6b1138', '#f472b6', '#fff1f2']
   };
   const [bg1, bg2, fg] = palettes[activeTemplate] || palettes.crimson;
 
@@ -256,7 +279,11 @@ el('btnExportCard').addEventListener('click', () => {
   ctx.font = '36px sans-serif';
   ctx.fillText(currentTreeName, 540, 300);
 
-  const sample = (el('messageInput').value.trim() || getFilteredWishes()[0]?.message || 'Chúc mừng năm mới an khang thịnh vượng!');
+  const sample = (
+    el('messageInput').value.trim() ||
+    getFilteredWishes()[0]?.message ||
+    'Chúc mừng năm mới an khang thịnh vượng!'
+  );
   ctx.font = 'bold 46px sans-serif';
   wrapText(ctx, `“${sample}”`, 540, 620, 860, 68);
 
