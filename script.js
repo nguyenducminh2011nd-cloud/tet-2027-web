@@ -5,25 +5,40 @@ const sb = window.supabase?.createClient
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
 
-const params = new URLSearchParams(window.location.search);
-const currentTreeId = (params.get('tree') || 'main').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'main';
-const currentTreeName = (params.get('name') || '').trim().slice(0, 60) || (currentTreeId === 'main' ? 'Cây chung Tết 2027' : currentTreeId);
-
 const TET_TARGET_MS = new Date('2027-02-06T00:00:00+07:00').getTime();
 const COOLDOWN_MS = 30_000;
-const DRAFT_KEY = `tet2027_draft_${currentTreeId}`;
-const CD_KEY = `tet2027_cd_${currentTreeId}`;
+const SAVED_TREE_KEY = 'tet2027_personal_tree';
+
+const params = new URLSearchParams(window.location.search);
+let savedPersonal = null;
+try { savedPersonal = JSON.parse(localStorage.getItem(SAVED_TREE_KEY) || 'null'); } catch (_) {}
+
+const urlTree = (params.get('tree') || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+let currentTreeId = urlTree || 'main';
+let currentTreeName =
+  (params.get('name') || '').trim().slice(0, 60) ||
+  (currentTreeId === 'main'
+    ? 'Cây chung Tết 2027'
+    : (savedPersonal?.id === currentTreeId ? savedPersonal.name : currentTreeId));
+
+let personalTree = savedPersonal && savedPersonal.id !== 'main' ? savedPersonal : null;
+if (currentTreeId !== 'main') {
+  personalTree = { id: currentTreeId, name: currentTreeName };
+  localStorage.setItem(SAVED_TREE_KEY, JSON.stringify(personalTree));
+}
 
 let allWishes = [];
 let activeFilter = currentTreeId === 'main' ? 'all' : 'current';
 let activeTemplate = 'crimson';
-let lastGeneratedUrl = '';
+let lastGenerated = null;
 let previewUnlocked = false;
 let fxEnabled = true;
 let presetBatchIdx = 0;
 let realtimeChannel = null;
 
 const el = (id) => document.getElementById(id);
+const draftKey = () => `tet2027_draft_${currentTreeId}`;
+const cdKey = () => `tet2027_cd_${currentTreeId}`;
 
 function showToast(msg) {
   const t = el('toast');
@@ -46,6 +61,24 @@ function buildTreeUrl(treeId, treeName) {
   return u.toString();
 }
 
+function switchToTree(treeId, treeName, updateUrl = true) {
+  currentTreeId = treeId;
+  currentTreeName = treeId === 'main' ? 'Cây chung Tết 2027' : treeName;
+  activeFilter = treeId === 'main' ? 'all' : 'current';
+
+  if (treeId !== 'main') {
+    personalTree = { id: treeId, name: currentTreeName };
+    localStorage.setItem(SAVED_TREE_KEY, JSON.stringify(personalTree));
+  }
+  if (updateUrl) {
+    history.replaceState(null, '', buildTreeUrl(currentTreeId, currentTreeName));
+  }
+  renderHeader();
+  loadDraft();
+  updateCooldownUI();
+  renderWishes();
+}
+
 const PRESET_BATCHES = [
   [
     ['Vạn sự như ý', 'Vạn sự như ý, Đinh Mùi bình an!'],
@@ -56,10 +89,6 @@ const PRESET_BATCHES = [
     ['Ít deadline', 'Đinh Mùi 2027: deadline né xa, wifi khỏe quanh năm!'],
     ['Kèo thơm', 'Ít drama, nhiều kèo thơm, ngủ đủ giấc mà vẫn kịp mục tiêu!'],
     ['Sum vầy', 'Nhà cửa ấm lửa, mâm cơm đủ đầy, mỗi tối về đều nhẹ đầu.']
-  ],
-  [
-    ['Vững gốc', 'Tích lũy đúng nhịp, gặp đúng thầy đúng bạn, cuối năm gặt quả!'],
-    ['Code chạy 1 lần', 'Mọi dự án suôn sẻ, chạy 1 lần ăn ngay, không bug!']
   ]
 ];
 
@@ -67,22 +96,15 @@ function renderPresetChips() {
   const box = el('presetChips');
   if (!box) return;
   const batch = PRESET_BATCHES[presetBatchIdx % PRESET_BATCHES.length];
-  box.innerHTML = batch
-    .map(([label, text]) => `<button type="button" class="preset" data-text="${escapeHtml(text)}">${escapeHtml(label)}</button>`)
-    .join('');
+  box.innerHTML = batch.map(([l, tx]) => `<button type="button" class="preset" data-text="${escapeHtml(tx)}">${escapeHtml(l)}</button>`).join('');
 }
 
 function updateCountdown() {
   const diff = Math.max(0, TET_TARGET_MS - Date.now());
-  const d = Math.floor(diff / 86_400_000);
-  const h = Math.floor((diff % 86_400_000) / 3_600_000);
-  const m = Math.floor((diff % 3_600_000) / 60_000);
-  const s = Math.floor((diff % 60_000) / 1000);
-  if (el('cdDays')) el('cdDays').textContent = String(d).padStart(2, '0');
-  if (el('cdHours')) el('cdHours').textContent = String(h).padStart(2, '0');
-  if (el('cdMinutes')) el('cdMinutes').textContent = String(m).padStart(2, '0');
-  if (el('cdSeconds')) el('cdSeconds').textContent = String(s).padStart(2, '0');
-
+  if (el('cdDays')) el('cdDays').textContent = String(Math.floor(diff / 86_400_000)).padStart(2, '0');
+  if (el('cdHours')) el('cdHours').textContent = String(Math.floor((diff % 86_400_000) / 3_600_000)).padStart(2, '0');
+  if (el('cdMinutes')) el('cdMinutes').textContent = String(Math.floor((diff % 3_600_000) / 60_000)).padStart(2, '0');
+  if (el('cdSeconds')) el('cdSeconds').textContent = String(Math.floor((diff % 60_000) / 1000)).padStart(2, '0');
   if (el('cdUnlockNote')) {
     el('cdUnlockNote').textContent = (diff === 0 || previewUnlocked)
       ? 'Đã mở khóa toàn bộ hoa đào Đinh Mùi 2027!'
@@ -91,34 +113,10 @@ function updateCountdown() {
 }
 
 const DAILY_HEX_BANK = [
-  {
-    name: 'Kiền Vi Thiên • Khởi Khí',
-    tier: 'Đại Cát',
-    study: 'Tư duy sắc, hợp chốt mục tiêu lớn và thi cử.',
-    money: 'Dòng tiền mở, dám nhận kèo đúng tầm.',
-    family: 'Gia đạo có tin vui, người lớn nâng đỡ.'
-  },
-  {
-    name: 'Địa Thiên Thái • Hanh Thông',
-    tier: 'Thượng Cát',
-    study: 'Học đâu thấm đó, đúng nhịp ôn luyện.',
-    money: 'Thuận buồm, dễ gặp đối tác/khách hợp gu.',
-    family: 'Sum vầy ấm áp, bớt tranh luận lặt vặt.'
-  },
-  {
-    name: 'Phong Hỏa Gia Nhân • Vững Gốc',
-    tier: 'Cát Lợi',
-    study: 'Hợp làm nhóm, giữ kỷ luật thời gian.',
-    money: 'Tích lũy bền, hạn chế chi bốc đồng.',
-    family: 'Nền tảng vững, nhà cửa yên ổn.'
-  },
-  {
-    name: 'Thủy Sơn Kiển • Tĩnh Tâm',
-    tier: 'Bình Ổn',
-    study: 'Rà lại lỗ hổng trước khi tăng tốc.',
-    money: 'Giữ vốn là chính, chờ thời điểm rõ hơn.',
-    family: 'Lắng nghe nhiều hơn, tránh nói vội.'
-  }
+  { name: 'Kiền Vi Thiên • Khởi Khí', tier: 'Đại Cát', study: 'Tư duy sắc, hợp thi cử.', money: 'Dòng tiền mở.', family: 'Có tin vui.' },
+  { name: 'Địa Thiên Thái • Hanh Thông', tier: 'Thượng Cát', study: 'Học đâu thấm đó.', money: 'Thuận buồm.', family: 'Sum vầy ấm áp.' },
+  { name: 'Phong Hỏa Gia Nhân • Vững Gốc', tier: 'Cát Lợi', study: 'Hợp làm nhóm.', money: 'Tích lũy bền.', family: 'Nhà cửa yên ổn.' },
+  { name: 'Thủy Sơn Kiển • Tĩnh Tâm', tier: 'Bình Ổn', study: 'Rà lại lỗ hổng.', money: 'Giữ vốn là chính.', family: 'Lắng nghe nhiều hơn.' }
 ];
 
 function getTodayKey() {
@@ -127,67 +125,47 @@ function getTodayKey() {
 
 function renderDailyFortune() {
   const today = getTodayKey();
-  const storageKey = `tet2027_fortune_${today}`;
+  const key = `tet2027_fortune_${today}`;
   let saved = null;
-  try { saved = JSON.parse(localStorage.getItem(storageKey) || 'null'); } catch (_) {}
+  try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) {}
 
-  const bars = el('hexBars');
-  const meta = el('fortuneDateMeta');
-  const titleEl = el('fortuneTitle');
-  const descEl = el('fortuneDesc');
-  const btn = el('btnCastDaily');
+  if (el('fortuneDateMeta')) el('fortuneDateMeta').textContent = saved ? `Ngày ${today} • Đã lưu cố định (0 lượt)` : `Ngày ${today} • Còn 1 lượt`;
+  if (el('btnCastDaily')) el('btnCastDaily').disabled = Boolean(saved);
+  if (!saved) return;
 
-  if (!saved) {
-    if (meta) meta.textContent = `Ngày ${today} • Còn 1 lượt`;
-    if (btn) btn.disabled = false;
-    return;
-  }
+  if (el('fortuneTitle')) el('fortuneTitle').textContent = saved.title;
+  if (el('fortuneDesc')) el('fortuneDesc').textContent = saved.desc;
 
-  if (meta) meta.textContent = `Ngày ${today} • Đã lưu cố định (0 lượt còn lại)`;
-  if (btn) btn.disabled = true;
-  if (titleEl) titleEl.textContent = saved.title;
-  if (descEl) descEl.textContent = saved.desc;
-
-  if (bars) {
-    const spans = [...bars.querySelectorAll('span')];
-    saved.lines.slice().reverse().forEach((line, i) => {
-      const sp = spans[i];
-      if (!sp) return;
-      sp.className = '';
-      if (!line.yang) sp.classList.add('yin');
-      if (line.moving) sp.classList.add('moving');
-    });
-  }
+  const rows = [...document.querySelectorAll('#hexBars .hex-row')];
+  saved.lines.slice().reverse().forEach((line, idx) => {
+    const r = rows[idx];
+    if (!r) return;
+    r.classList.toggle('yin', !line.yang);
+    r.classList.toggle('moving', Boolean(line.moving));
+  });
 }
 
 function castDailyFortune() {
   const today = getTodayKey();
-  const storageKey = `tet2027_fortune_${today}`;
-  if (localStorage.getItem(storageKey)) return showToast('Hôm nay đã gieo 1 quẻ rồi.');
+  const key = `tet2027_fortune_${today}`;
+  if (localStorage.getItem(key)) return showToast('Hôm nay đã gieo 1 quẻ rồi.');
 
-  const lines = Array.from({ length: 6 }, (_, idx) => ({
-    pos: idx + 1,
-    yang: Math.random() >= 0.48,
-    moving: false
-  }));
+  const lines = Array.from({ length: 6 }, (_, i) => ({ pos: i + 1, yang: Math.random() >= 0.48, moving: false }));
   const movingPos = Math.floor(Math.random() * 6) + 1;
   lines[movingPos - 1].moving = true;
 
   const yangCount = lines.filter((l) => l.yang).length;
   const pick = DAILY_HEX_BANK[(yangCount * 3 + movingPos) % DAILY_HEX_BANK.length];
-  const changedYangCount = lines.map((l) => (l.moving ? !l.yang : l.yang)).filter(Boolean).length;
-  const transformed = DAILY_HEX_BANK[changedYangCount % DAILY_HEX_BANK.length];
+  const transYang = lines.map((l) => (l.moving ? !l.yang : l.yang)).filter(Boolean).length;
+  const trans = DAILY_HEX_BANK[transYang % DAILY_HEX_BANK.length];
 
-  const payload = {
+  localStorage.setItem(key, JSON.stringify({
     title: `${pick.name} (${pick.tier})`,
-    desc: `Hào ${movingPos} động → biến sang ${transformed.name}. Học/việc: ${pick.study} Lộc: ${pick.money} Gia đạo: ${pick.family}`,
-    movingPos,
+    desc: `Hào ${movingPos} động → biến sang ${trans.name}. Học/việc: ${pick.study} Lộc: ${pick.money} Gia đạo: ${pick.family}`,
     lines
-  };
-
-  localStorage.setItem(storageKey, JSON.stringify(payload));
+  }));
   renderDailyFortune();
-  showToast('Đã gieo quẻ 6 hào & lưu cố định cho hôm nay!');
+  showToast('Đã gieo quẻ & lưu cố định cho hôm nay!');
 }
 
 function renderSvgPeachBlossoms() {
@@ -202,14 +180,26 @@ function renderSvgPeachBlossoms() {
 
 function renderHeader() {
   const isMain = currentTreeId === 'main';
-  if (el('treeBadge')) el('treeBadge').textContent = isMain ? 'TẾT ĐINH MÙI 2027' : `CÂY RIÊNG: ${currentTreeName}`;
+  if (el('treeBadge')) el('treeBadge').textContent = isMain ? 'TẾT ĐINH MÙI 2027' : 'CÂY RIÊNG';
   if (el('pageTitle')) el('pageTitle').textContent = isMain ? 'Cây Hoa Đào Đinh Mùi 2027' : currentTreeName;
   if (el('crownLabel')) el('crownLabel').textContent = isMain ? '🌸 Cây chung • Chúc tất cả mọi người 🌸' : `🌸 Cây riêng • ${currentTreeName} 🌸`;
+  if (el('formHeading')) el('formHeading').textContent = isMain ? 'Treo lời chúc lên Cây chung' : `Treo lời chúc lên "${currentTreeName}"`;
+
+  el('modeMainBtn')?.classList.toggle('active', isMain);
+  el('modePersonalBtn')?.classList.toggle('active', !isMain);
+
+  if (el('btnSwitchQuick')) {
+    el('btnSwitchQuick').textContent = isMain
+      ? (personalTree ? `Chuyển sang: ${personalTree.name}` : 'Tạo cây riêng')
+      : 'Về Cây chung';
+  }
+
   if (el('modeBanner')) {
     el('modeBanner').innerHTML = isMain
-      ? 'Đang ở <b>Cây chung</b>: đồng bộ lời chúc từ mọi cây. Bấm <b>+ Tạo cây riêng</b> để nhận QR gửi bạn bè.'
-      : 'Đang ở <b>Cây riêng</b>: gửi link/QR để bạn bè chúc nhau. Chuyển sang <b>Cây chung</b> để xem tất cả.';
+      ? 'Đang ở <b>Cây chung</b>: hiển thị mọi lời chúc đồng bộ. Bấm nút chuyển ở trên để sang cây riêng của bạn.'
+      : `Đang ở <b>Cây riêng</b> (${escapeHtml(currentTreeName)}): gửi link/QR cho bạn bè chúc nhau. Bấm nút chuyển để về Cây chung.`;
   }
+
   document.querySelectorAll('.filter-group .chip').forEach((b) => b.classList.toggle('active', b.dataset.filter === activeFilter));
 }
 
@@ -217,11 +207,9 @@ function renderBlossoms(count) {
   const layer = el('blossomsLayer');
   if (!layer) return;
   const total = previewUnlocked ? 24 : Math.min(Math.max(count + 4, 6), 20);
-  layer.innerHTML = Array.from({ length: total }, (_, i) => {
-    const left = (i * 37) % 86 + 7;
-    const top = (i * 23) % 54 + 16;
-    return `<span class="blossom" style="left:${left}%;top:${top}%;animation-delay:${(i%6)*0.4}s">${i%5===0?'✨':'🌸'}</span>`;
-  }).join('');
+  layer.innerHTML = Array.from({ length: total }, (_, i) =>
+    `<span class="blossom" style="left:${(i*37)%86+7}%;top:${(i*23)%54+16}%;animation-delay:${(i%6)*0.4}s">${i%5===0?'✨':'🌸'}</span>`
+  ).join('');
 }
 
 function getFilteredWishes() {
@@ -244,9 +232,15 @@ function renderWishes() {
   }
   box.innerHTML = list.map((w) => `
     <article class="wish-card">
-      <div class="wish-meta"><strong>${escapeHtml(w.author || 'Ẩn danh')}</strong><span>${w.created_at ? new Date(w.created_at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}) : ''}</span></div>
+      <div class="wish-meta">
+        <strong>${escapeHtml(w.author || 'Ẩn danh')}</strong>
+        <span>${w.created_at ? new Date(w.created_at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}) : ''}</span>
+      </div>
       <p>${escapeHtml(w.message || '')}</p>
-      <span class="wish-tree-tag">${escapeHtml(w.tree_name || w.tree_id || 'Cây chung')}</span>
+      <div class="wish-actions">
+        <span class="wish-tree-tag">${escapeHtml(w.tree_name || w.tree_id || 'Cây chung')}</span>
+        ${w.id != null ? `<button type="button" class="btn-delete-wish" data-delete-wish="${escapeHtml(String(w.id))}">Xóa</button>` : ''}
+      </div>
     </article>
   `).join('');
 }
@@ -257,7 +251,7 @@ async function fetchWishes(silent = false) {
   const { data, error } = await sb.from('wishes').select('*').order('created_at', { ascending: false }).limit(150);
   if (error) {
     if (el('syncStatus')) el('syncStatus').textContent = '• Lỗi đồng bộ';
-    if (!silent) showToast('Không tải được lời chúc từ Supabase.');
+    if (!silent) showToast('Không tải được lời chúc.');
     return;
   }
   allWishes = data || [];
@@ -267,28 +261,23 @@ async function fetchWishes(silent = false) {
 
 function subscribeRealtime() {
   if (!sb || realtimeChannel) return;
-  realtimeChannel = sb
-    .channel('wishes-live-sync')
+  realtimeChannel = sb.channel('wishes-live')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'wishes' }, () => fetchWishes(true))
-    .subscribe((status) => {
-      if (status === 'SUBSCRIBED' && el('syncStatus')) {
-        el('syncStatus').textContent = `• Live (${allWishes.length})`;
-      }
-    });
+    .subscribe();
 }
 
 function loadDraft() {
   try {
-    const r = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}');
-    if (r.author && el('authorInput')) el('authorInput').value = r.author;
-    if (r.message && el('messageInput')) el('messageInput').value = r.message;
+    const r = JSON.parse(localStorage.getItem(draftKey()) || '{}');
+    if (el('authorInput')) el('authorInput').value = r.author || '';
+    if (el('messageInput')) el('messageInput').value = r.message || '';
   } catch (_) {}
 }
 function saveDraft() {
-  localStorage.setItem(DRAFT_KEY, JSON.stringify({ author: el('authorInput')?.value || '', message: el('messageInput')?.value || '' }));
+  localStorage.setItem(draftKey(), JSON.stringify({ author: el('authorInput')?.value || '', message: el('messageInput')?.value || '' }));
 }
 function updateCooldownUI() {
-  const left = Math.ceil((Number(localStorage.getItem(CD_KEY) || 0) - Date.now()) / 1000);
+  const left = Math.ceil((Number(localStorage.getItem(cdKey()) || 0) - Date.now()) / 1000);
   if (el('btnSubmitWish')) el('btnSubmitWish').disabled = left > 0;
   if (el('cooldownText')) el('cooldownText').textContent = left > 0 ? `Đợi ${left}s trước khi gửi tiếp.` : 'Nháp tự lưu theo từng cây • Cooldown 30s';
 }
@@ -296,18 +285,18 @@ function updateCooldownUI() {
 function openModal(id) { el(id)?.classList.remove('hidden'); }
 function closeModal(id) { el(id)?.classList.add('hidden'); }
 
-function renderQrForUrl(url) {
-  lastGeneratedUrl = url;
+function renderQrForTree(treeId, treeName) {
+  const url = buildTreeUrl(treeId, treeName);
+  lastGenerated = { id: treeId, name: treeName, url };
   const box = el('private-qr-box');
   if (!box || typeof QRCode === 'undefined') return;
   box.innerHTML = '';
   new QRCode(box, { text: url, width: 210, height: 210, colorDark: '#881337', colorLight: '#ffffff' });
   if (el('generatedTreeUrl')) el('generatedTreeUrl').value = url;
-  if (el('btnOpenGenerated')) el('btnOpenGenerated').href = url;
   el('qrResultBox')?.classList.remove('hidden');
 }
 
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
   const t = e.target;
   if (!(t instanceof Element)) return;
 
@@ -315,15 +304,27 @@ document.addEventListener('click', (e) => {
   if (closeId) return closeModal(closeId);
   if (t.classList.contains('modal')) return t.classList.add('hidden');
 
+  if (t.closest('#modeMainBtn')) return switchToTree('main', 'Cây chung Tết 2027');
+  if (t.closest('#modePersonalBtn')) {
+    if (personalTree) return switchToTree(personalTree.id, personalTree.name);
+    return openModal('treeModal');
+  }
+  if (t.closest('#btnSwitchQuick')) {
+    if (currentTreeId === 'main') {
+      if (personalTree) return switchToTree(personalTree.id, personalTree.name);
+      return openModal('treeModal');
+    }
+    return switchToTree('main', 'Cây chung Tết 2027');
+  }
+
+  if (t.closest('#btnCreateTree')) {
+    if (personalTree && el('newTreeName')) el('newTreeName').value = personalTree.name;
+    return openModal('treeModal');
+  }
   if (t.closest('#btnGuide')) return openModal('guideModal');
-  if (t.closest('#btnCreateTree')) return openModal('treeModal');
   if (t.closest('#btnRefreshWishes')) return fetchWishes(false);
   if (t.closest('#btnCastDaily')) return castDailyFortune();
-  if (t.closest('#btnCycleWishes')) {
-    presetBatchIdx += 1;
-    renderPresetChips();
-    return showToast('Đã đổi bộ câu chúc.');
-  }
+  if (t.closest('#btnCycleWishes')) { presetBatchIdx += 1; renderPresetChips(); return showToast('Đã đổi bộ câu chúc.'); }
 
   if (t.closest('#btnPreviewUnlock')) {
     previewUnlocked = !previewUnlocked;
@@ -338,7 +339,7 @@ document.addEventListener('click', (e) => {
     return;
   }
 
-  if (t.closest('#btnQrCurrent')) { renderQrForUrl(buildTreeUrl(currentTreeId, currentTreeName)); return openModal('treeModal'); }
+  if (t.closest('#btnQrCurrent')) { renderQrForTree(currentTreeId, currentTreeName); return openModal('treeModal'); }
   if (t.closest('#btnCopyCurrent')) { navigator.clipboard?.writeText(buildTreeUrl(currentTreeId, currentTreeName)); return showToast('Đã copy link.'); }
 
   const ac = t.closest('#authorChips .preset');
@@ -359,14 +360,34 @@ document.addEventListener('click', (e) => {
     const name = (el('newTreeName')?.value || '').trim();
     if (!name) return showToast('Chọn hoặc nhập tên cây trước nhé.');
     const slug = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') + '-' + Math.random().toString(36).slice(2,6);
-    renderQrForUrl(buildTreeUrl(slug, name));
-    return showToast('Đã tạo link & QR cây riêng!');
+    personalTree = { id: slug, name };
+    localStorage.setItem(SAVED_TREE_KEY, JSON.stringify(personalTree));
+    renderQrForTree(slug, name);
+    renderHeader();
+    return showToast('Đã lưu cây riêng & tạo QR!');
   }
-  if (t.closest('#btnCopyGenerated')) { navigator.clipboard?.writeText(lastGeneratedUrl); return showToast('Đã copy link.'); }
+  if (t.closest('#btnCopyGenerated')) { navigator.clipboard?.writeText(lastGenerated?.url || ''); return showToast('Đã copy link.'); }
+  if (t.closest('#btnApplyGenerated')) {
+    if (!lastGenerated) return;
+    closeModal('treeModal');
+    return switchToTree(lastGenerated.id, lastGenerated.name);
+  }
   if (t.closest('#btnDownloadQr')) {
     const c = el('private-qr-box')?.querySelector('canvas');
     if (!c) return;
     const a = document.createElement('a'); a.download = 'qr-tet-2027.png'; a.href = c.toDataURL('image/png'); a.click();
+  }
+
+  const delBtn = t.closest('[data-delete-wish]');
+  if (delBtn) {
+    const wishId = delBtn.getAttribute('data-delete-wish');
+    if (!wishId || !sb) return;
+    if (!window.confirm('Xóa lời chúc này khỏi cây?')) return;
+    const { error } = await sb.from('wishes').delete().eq('id', wishId);
+    if (error) return showToast(error.message || 'Không xóa được (kiểm tra RLS DELETE).');
+    allWishes = allWishes.filter((w) => String(w.id) !== String(wishId));
+    renderWishes();
+    return showToast('Đã xóa lời chúc.');
   }
 
   const chip = t.closest('.filter-group .chip');
@@ -397,14 +418,14 @@ document.addEventListener('submit', async (e) => {
   if (e.target?.id !== 'wishForm') return;
   e.preventDefault();
   if (!sb) return;
-  if (Date.now() < Number(localStorage.getItem(CD_KEY) || 0)) return showToast('Đang chờ cooldown 30s.');
+  if (Date.now() < Number(localStorage.getItem(cdKey()) || 0)) return showToast('Đang chờ cooldown 30s.');
   const author = (el('authorInput')?.value || '').trim();
   const message = (el('messageInput')?.value || '').trim();
   if (!author || !message) return;
   const { error } = await sb.from('wishes').insert([{ author, message, tree_id: currentTreeId, tree_name: currentTreeName }]);
   if (error) return showToast(error.message || 'Gửi thất bại.');
-  localStorage.setItem(CD_KEY, String(Date.now() + COOLDOWN_MS));
-  localStorage.removeItem(DRAFT_KEY);
+  localStorage.setItem(cdKey(), String(Date.now() + COOLDOWN_MS));
+  localStorage.removeItem(draftKey());
   if (el('messageInput')) el('messageInput').value = '';
   updateCooldownUI();
   showToast('Đã treo lời chúc & đồng bộ!');
