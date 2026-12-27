@@ -188,16 +188,10 @@ function renderHeader() {
   el('modeMainBtn')?.classList.toggle('active', isMain);
   el('modePersonalBtn')?.classList.toggle('active', !isMain);
 
-  if (el('btnSwitchQuick')) {
-    el('btnSwitchQuick').textContent = isMain
-      ? (personalTree ? `Chuyển sang: ${personalTree.name}` : 'Tạo cây riêng')
-      : 'Về Cây chung';
-  }
-
   if (el('modeBanner')) {
     el('modeBanner').innerHTML = isMain
-      ? 'Đang ở <b>Cây chung</b>: hiển thị mọi lời chúc đồng bộ. Bấm nút chuyển ở trên để sang cây riêng của bạn.'
-      : `Đang ở <b>Cây riêng</b> (${escapeHtml(currentTreeName)}): gửi link/QR cho bạn bè chúc nhau. Bấm nút chuyển để về Cây chung.`;
+      ? 'Đang ở <b>Cây chung</b>: hiển thị mọi lời chúc đồng bộ. Bấm <b>Cây riêng</b> ở trên để chuyển đổi.'
+      : `Đang ở <b>Cây riêng</b> (${escapeHtml(currentTreeName)}): gửi link/QR cho bạn bè chúc nhau. Bấm <b>Cây chung</b> để quay lại.`;
   }
 
   document.querySelectorAll('.filter-group .chip').forEach((b) => b.classList.toggle('active', b.dataset.filter === activeFilter));
@@ -296,6 +290,22 @@ function renderQrForTree(treeId, treeName) {
   el('qrResultBox')?.classList.remove('hidden');
 }
 
+function bindDirectSwitchButtons() {
+  el('modeMainBtn')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    switchToTree('main', 'Cây chung Tết 2027');
+  });
+
+  el('modePersonalBtn')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (personalTree?.id) {
+      switchToTree(personalTree.id, personalTree.name || personalTree.id);
+    } else {
+      openModal('treeModal');
+    }
+  });
+}
+
 document.addEventListener('click', async (e) => {
   const t = e.target;
   if (!(t instanceof Element)) return;
@@ -303,19 +313,6 @@ document.addEventListener('click', async (e) => {
   const closeId = t.closest('[data-close]')?.getAttribute('data-close');
   if (closeId) return closeModal(closeId);
   if (t.classList.contains('modal')) return t.classList.add('hidden');
-
-  if (t.closest('#modeMainBtn')) return switchToTree('main', 'Cây chung Tết 2027');
-  if (t.closest('#modePersonalBtn')) {
-    if (personalTree) return switchToTree(personalTree.id, personalTree.name);
-    return openModal('treeModal');
-  }
-  if (t.closest('#btnSwitchQuick')) {
-    if (currentTreeId === 'main') {
-      if (personalTree) return switchToTree(personalTree.id, personalTree.name);
-      return openModal('treeModal');
-    }
-    return switchToTree('main', 'Cây chung Tết 2027');
-  }
 
   if (t.closest('#btnCreateTree')) {
     if (personalTree && el('newTreeName')) el('newTreeName').value = personalTree.name;
@@ -433,6 +430,7 @@ document.addEventListener('submit', async (e) => {
 });
 
 function init() {
+  bindDirectSwitchButtons();
   renderHeader();
   renderPresetChips();
   renderSvgPeachBlossoms();
