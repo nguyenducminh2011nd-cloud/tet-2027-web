@@ -24,6 +24,7 @@ let allWishes = [];
 let activeFilter = currentTreeId === 'main' ? 'all' : 'current';
 let activeTemplate = 'crimson';
 let lastGeneratedUrl = '';
+let realtimeChannel = null;
 
 const el = (id) => document.getElementById(id);
 
@@ -34,6 +35,13 @@ function showToast(msg) {
   t.classList.remove('hidden');
   clearTimeout(showToast._timer);
   showToast._timer = setTimeout(() => t.classList.add('hidden'), 2800);
+}
+
+function setSyncStatus(text, isWarn = false) {
+  const pill = el('syncStatus');
+  if (!pill) return;
+  pill.textContent = text;
+  pill.classList.toggle('warn', isWarn);
 }
 
 function escapeHtml(str = '') {
@@ -82,15 +90,25 @@ function renderHeader() {
 function renderBlossoms(count) {
   const layer = el('blossomsLayer');
   if (!layer) return;
-  const petals = Math.min(Math.max(count * 2, 12), 46);
+  const anchors = [
+    [24, 34], [30, 22], [44, 24], [52, 18], [62, 26], [73, 35],
+    [19, 44], [36, 40], [49, 36], [66, 42], [28, 52], [58, 50]
+  ];
+  const total = Math.min(Math.max(count + 4, 8), 24);
   layer.innerHTML = '';
-  for (let i = 0; i < petals; i++) {
+
+  for (let i = 0; i < total; i++) {
     const span = document.createElement('span');
     span.className = 'blossom';
-    span.textContent = i % 6 === 0 ? '✨' : i % 4 === 0 ? '🏮' : '🌸';
-    span.style.left = `${(i * 37) % 94 + 2}%`;
-    span.style.top = `${(i * 29) % 72 + 4}%`;
-    span.style.animationDelay = `${(i % 7) * 0.45}s`;
+    span.textContent = i % 5 === 0 ? '✨' : i % 3 === 0 ? '🌷' : '🌸';
+    if (i < anchors.length) {
+      span.style.left = `${anchors[i][0]}%`;
+      span.style.top = `${anchors[i][1]}%`;
+    } else {
+      span.style.left = `${(i * 37) % 86 + 7}%`;
+      span.style.top = `${(i * 23) % 54 + 16}%`;
+    }
+    span.style.animationDelay = `${(i % 7) * 0.42}s`;
     layer.appendChild(span);
   }
 }
@@ -138,25 +156,43 @@ function renderWishes(emptyMessage = 'Chưa có lời chúc nào trong bộ lọ
   }).join('');
 }
 
-async function fetchWishes() {
+async function fetchWishes(silent = false) {
   if (!sb) {
+    setSyncStatus('Chưa có client', true);
     renderWishes('Không khởi tạo được Supabase client.');
     return;
   }
+
+  setSyncStatus('Đang đồng bộ...', true);
   const { data, error } = await sb
     .from('wishes')
     .select('*')
     .order('created_at', { ascending: false })
-    .limit(120);
+    .limit(150);
 
   if (error) {
     console.error('Supabase fetchWishes error:', error);
+    setSyncStatus('Lỗi đồng bộ', true);
     renderWishes(`Lỗi tải lời chúc: ${error.message || 'kiểm tra RLS SELECT'}`);
-    showToast('Không tải được lời chúc từ Supabase.');
+    if (!silent) showToast('Không tải được lời chúc từ Supabase.');
     return;
   }
+
   allWishes = data || [];
+  setSyncStatus(`Đã đồng bộ (${allWishes.length})`, false);
   renderWishes();
+}
+
+function subscribeRealtime() {
+  if (!sb || realtimeChannel) return;
+  realtimeChannel = sb
+    .channel('wishes-live-sync')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'wishes' }, () => {
+      fetchWishes(true);
+    })
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') setSyncStatus(`Live (${allWishes.length})`, false);
+    });
 }
 
 function loadDraft() {
@@ -210,69 +246,111 @@ function renderQrForUrl(url) {
   el('qrResultBox')?.classList.remove('hidden');
 }
 
-function bindEvents() {
-  el('authorInput')?.addEventListener('input', saveDraft);
-  el('messageInput')?.addEventListener('input', saveDraft);
+function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = text.split(' ');
+  let line = '';
+  let offsetY = y;
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      ctx.fillText(line, x, offsetY);
+      line = word;
+      offsetY += lineHeight;
+    } else {
+      line = test;
+    }
+  }
+  if (line) ctx.fillText(line, x, offsetY);
+}
 
-  el('presetChips')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('.preset');
-    if (!btn || !el('messageInput')) return;
-    el('messageInput').value = btn.dataset.text;
+// Event delegation toàn cục (không phụ thuộc DOMContentLoaded)
+document.addEventListener('click', (e) => {
+  const target = e.target;
+  if (!(target instanceof Element)) return;
+
+  const closeId = target.closest('[data-close]')?.getAttribute('data-close');
+  if (closeId) return closeModal(closeId);
+  if (target.classList.contains('modal')) return target.classList.add('hidden');
+
+  if (target.closest('#btnGuide')) return openModal('guideModal');
+  if (target.closest('#btnCreateTree')) return openModal('treeModal');
+  if (target.closest('#btnRefreshWishes')) return fetchWishes(false);
+
+  if (target.closest('#btnQrCurrent')) {
+    renderQrForUrl(buildTreeUrl(currentTreeId, currentTreeName));
+    return openModal('treeModal');
+  }
+  if (target.closest('#btnCopyCurrent')) {
+    navigator.clipboard?.writeText(buildTreeUrl(currentTreeId, currentTreeName));
+    return showToast('Đã copy link cây hiện tại.');
+  }
+
+  if (target.closest('#btnGenerateTree')) {
+    const rawName = (el('newTreeName')?.value || '').trim();
+    if (!rawName) return showToast('Nhập tên cây trước nhé.');
+    const slug =
+      rawName
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd').replace(/Đ/g, 'd')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+      + '-' + Math.random().toString(36).slice(2, 6);
+    renderQrForUrl(buildTreeUrl(slug, rawName));
+    return showToast('Đã tạo cây riêng & mã QR!');
+  }
+  if (target.closest('#btnCopyGenerated')) {
+    navigator.clipboard?.writeText(lastGeneratedUrl);
+    return showToast('Đã copy link cây riêng.');
+  }
+  if (target.closest('#btnDownloadQr')) {
+    const canvas = el('private-qr-box')?.querySelector('canvas');
+    const img = el('private-qr-box')?.querySelector('img');
+    const href = canvas ? canvas.toDataURL('image/png') : img?.src;
+    if (!href) return showToast('Chưa có mã QR để tải.');
+    const a = document.createElement('a');
+    a.download = 'qr-cay-tet-2027.png';
+    a.href = href;
+    a.click();
+    return;
+  }
+
+  const preset = target.closest('.preset');
+  if (preset && el('messageInput')) {
+    el('messageInput').value = preset.dataset.text || '';
     saveDraft();
-  });
+    return;
+  }
 
-  el('wishForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!sb) return showToast('Chưa khởi tạo được Supabase client.');
-    const until = Number(localStorage.getItem(CD_KEY) || 0);
-    if (Date.now() < until) return showToast('Đang trong thời gian chờ 30s.');
-
-    const author = (el('authorInput')?.value || '').trim();
-    const message = (el('messageInput')?.value || '').trim();
-    if (!author || !message) return;
-
-    const { error } = await sb.from('wishes').insert([{
-      author, message, tree_id: currentTreeId, tree_name: currentTreeName
-    }]);
-    if (error) return showToast(error.message || 'Gửi lời chúc thất bại.');
-
-    localStorage.setItem(CD_KEY, String(Date.now() + COOLDOWN_MS));
-    localStorage.removeItem(DRAFT_KEY);
-    if (el('messageInput')) el('messageInput').value = '';
-    updateCooldownUI();
-    showToast('Đã treo lời chúc!');
-    await fetchWishes();
-  });
-
-  document.querySelector('.filter-group')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('.chip');
-    if (!btn) return;
-    activeFilter = btn.dataset.filter;
+  const chip = target.closest('.filter-group .chip');
+  if (chip) {
+    activeFilter = chip.dataset.filter || 'all';
     renderHeader();
     renderWishes();
-  });
+    return;
+  }
 
-  const FORTUNES = [
-    ['Thượng cát', 'Hoa đào nở rộ, quý nhân nâng đỡ, học tập bứt phá.'],
-    ['Đại cát', 'Tài lộc hanh thông, gia đạo hòa thuận, mọi dự định đều thuận.'],
-    ['Bình an', 'Vững tâm giữ nhịp, tích lũy đúng hướng, cuối năm gặt quả.'],
-    ['Cát lợi', 'Cơ hội mới mở ra, hợp tác ăn ý, đi xa gặp may.']
-  ];
-  el('btnDivinate')?.addEventListener('click', () => {
+  const tpl = target.closest('.template-row .tpl');
+  if (tpl) {
+    activeTemplate = tpl.dataset.tpl || 'crimson';
+    document.querySelectorAll('.tpl').forEach((b) => b.classList.toggle('active', b === tpl));
+    return;
+  }
+
+  if (target.closest('#btnDivinate')) {
+    const FORTUNES = [
+      ['Thượng cát', 'Hoa đào nở rộ, quý nhân nâng đỡ, học tập bứt phá.'],
+      ['Đại cát', 'Tài lộc hanh thông, gia đạo hòa thuận, mọi dự định đều thuận.'],
+      ['Bình an', 'Vững tâm giữ nhịp, tích lũy đúng hướng, cuối năm gặt quả.'],
+      ['Cát lợi', 'Cơ hội mới mở ra, hợp tác ăn ý, đi xa gặp may.']
+    ];
     const lines = Array.from({ length: 6 }, () => (Math.random() > 0.5 ? '━━━' : '━ ━'));
     const [title, desc] = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
     if (el('hexagramBox')) el('hexagramBox').textContent = lines.join(' · ');
     if (el('hexDesc')) el('hexDesc').textContent = `${title}: ${desc}`;
-  });
+    return;
+  }
 
-  document.querySelector('.template-row')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('.tpl');
-    if (!btn) return;
-    activeTemplate = btn.dataset.tpl;
-    document.querySelectorAll('.tpl').forEach((b) => b.classList.toggle('active', b === btn));
-  });
-
-  el('btnExportCard')?.addEventListener('click', () => {
+  if (target.closest('#btnExportCard')) {
     const canvas = document.createElement('canvas');
     canvas.width = 1080;
     canvas.height = 1350;
@@ -294,7 +372,10 @@ function bindEvents() {
     ctx.fillText('TẾT ĐINH MÙI 2027', 540, 220);
     ctx.font = '36px sans-serif';
     ctx.fillText(currentTreeName, 540, 300);
-    const sample = (el('messageInput')?.value || '').trim() || getFilteredWishes()[0]?.message || 'Chúc mừng năm mới an khang thịnh vượng!';
+    const sample =
+      (el('messageInput')?.value || '').trim() ||
+      getFilteredWishes()[0]?.message ||
+      'Chúc mừng năm mới an khang thịnh vượng!';
     ctx.font = 'bold 46px sans-serif';
     wrapText(ctx, `“${sample}”`, 540, 620, 860, 68);
     ctx.font = '28px sans-serif';
@@ -304,79 +385,51 @@ function bindEvents() {
     a.href = canvas.toDataURL('image/png');
     a.click();
     showToast('Đã tải thẻ chúc PNG.');
-  });
-
-  document.addEventListener('click', (e) => {
-    const closeId = e.target.dataset?.close;
-    if (closeId) closeModal(closeId);
-    if (e.target.classList?.contains('modal')) e.target.classList.add('hidden');
-  });
-
-  el('btnGuide')?.addEventListener('click', () => openModal('guideModal'));
-  el('btnCreateTree')?.addEventListener('click', () => openModal('treeModal'));
-
-  el('btnGenerateTree')?.addEventListener('click', () => {
-    const rawName = (el('newTreeName')?.value || '').trim();
-    if (!rawName) return showToast('Nhập tên cây trước nhé.');
-    const slug = rawName
-      .toLowerCase()
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .replace(/đ/g, 'd').replace(/Đ/g, 'd')
-      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-      + '-' + Math.random().toString(36).slice(2, 6);
-    renderQrForUrl(buildTreeUrl(slug, rawName));
-    showToast('Đã tạo cây riêng & mã QR!');
-  });
-
-  el('btnQrCurrent')?.addEventListener('click', () => {
-    renderQrForUrl(buildTreeUrl(currentTreeId, currentTreeName));
-    openModal('treeModal');
-  });
-
-  el('btnCopyCurrent')?.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(buildTreeUrl(currentTreeId, currentTreeName));
-    showToast('Đã copy link cây hiện tại.');
-  });
-
-  el('btnCopyGenerated')?.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(lastGeneratedUrl);
-    showToast('Đã copy link cây riêng.');
-  });
-
-  el('btnDownloadQr')?.addEventListener('click', () => {
-    const canvas = el('private-qr-box')?.querySelector('canvas');
-    const img = el('private-qr-box')?.querySelector('img');
-    const href = canvas ? canvas.toDataURL('image/png') : img?.src;
-    if (!href) return showToast('Chưa có mã QR để tải.');
-    const a = document.createElement('a');
-    a.download = 'qr-cay-tet-2027.png';
-    a.href = href;
-    a.click();
-  });
-}
-
-function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
-  const words = text.split(' ');
-  let line = '';
-  let offsetY = y;
-  for (const word of words) {
-    const test = line ? `${line} ${word}` : word;
-    if (ctx.measureText(test).width > maxWidth && line) {
-      ctx.fillText(line, x, offsetY);
-      line = word;
-      offsetY += lineHeight;
-    } else {
-      line = test;
-    }
   }
-  if (line) ctx.fillText(line, x, offsetY);
-}
+});
 
-window.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('input', (e) => {
+  if (e.target?.id === 'authorInput' || e.target?.id === 'messageInput') saveDraft();
+});
+
+document.addEventListener('submit', async (e) => {
+  if (e.target?.id !== 'wishForm') return;
+  e.preventDefault();
+  if (!sb) return showToast('Chưa khởi tạo được Supabase client.');
+
+  const until = Number(localStorage.getItem(CD_KEY) || 0);
+  if (Date.now() < until) return showToast('Đang trong thời gian chờ 30s.');
+
+  const author = (el('authorInput')?.value || '').trim();
+  const message = (el('messageInput')?.value || '').trim();
+  if (!author || !message) return;
+
+  const { error } = await sb.from('wishes').insert([
+    { author, message, tree_id: currentTreeId, tree_name: currentTreeName }
+  ]);
+  if (error) return showToast(error.message || 'Gửi lời chúc thất bại.');
+
+  localStorage.setItem(CD_KEY, String(Date.now() + COOLDOWN_MS));
+  localStorage.removeItem(DRAFT_KEY);
+  if (el('messageInput')) el('messageInput').value = '';
+  updateCooldownUI();
+  showToast('Đã treo lời chúc & đồng bộ lên cây chung!');
+  await fetchWishes(true);
+});
+
+function initApp() {
+  if (initApp._done) return;
+  initApp._done = true;
   renderHeader();
-  bindEvents();
   loadDraft();
   updateCooldownUI();
   setInterval(updateCooldownUI, 1000);
-  fetchWishes();
-});
+  fetchWishes(false);
+  subscribeRealtime();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}
