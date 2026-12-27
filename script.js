@@ -182,9 +182,12 @@ function renderSvgPeachBlossoms() {
   if (!g) return;
   const buds = [[156,136,-35],[184,112,-28],[224,86,-20],[316,94,-15],[382,82,22],[486,116,35],[540,144,42]];
   const flowers = [[178,128,11],[246,102,12],[326,112,13],[358,100,14],[432,136,12],[470,134,11],[506,146,10]];
+  const petals = (rad) => [0,72,144,216,288]
+    .map((deg) => `<ellipse cx="0" cy="${-rad*0.58}" rx="${rad*0.42}" ry="${rad*0.58}" transform="rotate(${deg})" fill="#ffc4d6" opacity="0.95"/>`)
+    .join('');
   g.innerHTML =
     buds.map(([x,y,r]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="9" transform="rotate(${r} ${x} ${y})" fill="#ff9ebb" />`).join('') +
-    flowers.map(([x,y,rad]) => `<g transform="translate(${x},${y})"><circle r="${rad}" fill="#ffc4d6" opacity="0.92"/><circle r="${rad*0.35}" fill="#ffe58f"/></g>`).join('');
+    flowers.map(([x,y,rad]) => `<g transform="translate(${x},${y})">${petals(rad)}<circle r="${rad*0.28}" fill="#ffe58f"/></g>`).join('');
 }
 
 function renderHeader() {
