@@ -75,7 +75,12 @@
             <button type="button" class="mode-btn active" id="modeMainBtn" data-mode="main">Cây chung</button>
             <button type="button" class="mode-btn" id="modePersonalBtn" data-mode="personal">Cây riêng</button>
           </div>
-          <button type="button" id="btnCreateTree" class="btn btn-primary btn-sm">Tạo / Đổi cây</button>
+          <div class="row-gap">
+            <button type="button" id="btnRefreshWishes" class="btn btn-glass btn-sm">Làm mới</button>
+            <button type="button" id="btnCopyCurrent" class="btn btn-glass btn-sm">Copy link</button>
+            <button type="button" id="btnQrCurrent" class="btn btn-glass btn-sm">QR cây</button>
+            <button type="button" id="btnCreateTree" class="btn btn-primary btn-sm">Tạo / Đổi cây</button>
+          </div>
         </div>
 
         <div class="mode-banner" id="modeBanner"></div>
@@ -109,21 +114,6 @@
           </svg>
           <div class="blossoms-layer" id="blossomsLayer"></div>
         </div>
-
-        <div class="toolbar">
-          <div class="filter-group">
-            <button type="button" class="chip" data-filter="current">Chỉ cây này</button>
-            <button type="button" class="chip" data-filter="all">Tất cả (đồng bộ)</button>
-            <button type="button" class="chip" data-filter="24h">24 giờ qua</button>
-          </div>
-          <div class="share-mini">
-            <button type="button" id="btnRefreshWishes" class="btn btn-sm btn-glass">Làm mới</button>
-            <button type="button" id="btnCopyCurrent" class="btn btn-sm btn-glass">Copy link</button>
-            <button type="button" id="btnQrCurrent" class="btn btn-sm btn-glass">QR cây</button>
-          </div>
-        </div>
-
-        <div class="wishes-grid" id="wishesList"></div>
       </div>
 
       <aside class="side-panel">
@@ -197,7 +187,7 @@
       <h2>Hướng dẫn sử dụng</h2>
       <p class="muted">1. Mặc định vào <b>Cây chung</b>; bấm <b>Cây riêng</b> ngay trên cây để chuyển đổi.</p>
       <p class="muted">2. Hoa trên cây khóa tới Giao thừa 06/02/2027; khi mở khóa mới xem được nội dung.</p>
-      <p class="muted">3. Nút <b>Xóa</b> trên thẻ lời chúc sẽ xóa khỏi Supabase (nếu RLS/grant đã mở).</p>
+      <p class="muted">3. Lời chúc cũ trước Giao thừa có thể xóa trực tiếp trong Supabase Table Editor.</p>
     </div>
   </div>
 
