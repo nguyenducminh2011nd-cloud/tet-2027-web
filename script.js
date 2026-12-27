@@ -33,7 +33,6 @@ if (currentTreeId !== 'main') {
 }
 
 let allWishes = [];
-let activeFilter = currentTreeId === 'main' ? 'all' : 'current';
 let activeTemplate = 'crimson';
 let lastGenerated = null;
 let fxEnabled = true;
@@ -72,7 +71,6 @@ function buildTreeUrl(treeId, treeName) {
 function switchToTree(treeId, treeName, updateUrl = true) {
   currentTreeId = treeId;
   currentTreeName = treeId === 'main' ? 'Cây chung Tết 2027' : treeName;
-  activeFilter = treeId === 'main' ? 'all' : 'current';
 
   if (treeId !== 'main') {
     personalTree = { id: treeId, name: currentTreeName };
@@ -204,8 +202,11 @@ function renderHeader() {
       ? 'Đang ở <b>Cây chung</b>: bấm vào bông hoa trên cây để mở lời chúc (đang khóa tới Giao thừa).'
       : `Đang ở <b>Cây riêng</b> (${escapeHtml(currentTreeName)}): gửi link/QR cho bạn bè chúc nhau.`;
   }
+}
 
-  document.querySelectorAll('.filter-group .chip').forEach((b) => b.classList.toggle('active', b.dataset.filter === activeFilter));
+function getTreeWishes() {
+  if (currentTreeId === 'main') return allWishes;
+  return allWishes.filter((w) => (w.tree_id || 'main') === currentTreeId);
 }
 
 function renderBlossoms(wishes) {
@@ -232,15 +233,6 @@ function renderBlossoms(wishes) {
   }).join('');
 }
 
-function getFilteredWishes() {
-  const now = Date.now();
-  return allWishes.filter((w) => {
-    if (activeFilter === 'current' && (w.tree_id || 'main') !== currentTreeId) return false;
-    if (activeFilter === '24h' && now - new Date(w.created_at || 0).getTime() > 86_400_000) return false;
-    return true;
-  });
-}
-
 function openWishModal(wish) {
   if (!wish) return;
   if (el('wishModalTree')) el('wishModalTree').textContent = wish.tree_name || wish.tree_id || 'Cây chung';
@@ -255,40 +247,7 @@ function openWishModal(wish) {
 }
 
 function renderWishes() {
-  const list = getFilteredWishes();
-  renderBlossoms(list);
-  const box = el('wishesList');
-  if (!box) return;
-
-  if (isTreeLocked()) {
-    box.innerHTML = `
-      <article class="wish-card wish-card--locked">
-        <div>🔒 Đang khóa tới Giao thừa (06/02/2027)</div>
-        <div class="locked-count">${list.length} lời chúc đang nở ngầm trên cây</div>
-        <p class="muted" style="margin: 0;">Bấm vào từng bông hoa trên cây để kiểm tra trạng thái khóa.</p>
-      </article>
-    `;
-    return;
-  }
-
-  if (!list.length) {
-    box.innerHTML = '<p class="muted">Chưa có lời chúc nào trong bộ lọc này.</p>';
-    return;
-  }
-
-  box.innerHTML = list.map((w) => `
-    <article class="wish-card">
-      <div class="wish-meta">
-        <strong>${escapeHtml(w.author || 'Ẩn danh')}</strong>
-        <span>${w.created_at ? new Date(w.created_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
-      </div>
-      <p>${escapeHtml(w.message || '')}</p>
-      <div class="wish-actions">
-        <span class="wish-tree-tag">${escapeHtml(w.tree_name || w.tree_id || 'Cây chung')}</span>
-        ${w.id != null ? `<button type="button" class="btn-delete-wish" data-delete-wish="${escapeHtml(String(w.id))}">Xóa</button>` : ''}
-      </div>
-    </article>
-  `).join('');
+  renderBlossoms(getTreeWishes());
 }
 
 async function fetchWishes(silent = false) {
@@ -432,21 +391,6 @@ document.addEventListener('click', async (e) => {
     const a = document.createElement('a'); a.download = 'qr-tet-2027.png'; a.href = c.toDataURL('image/png'); a.click();
   }
 
-  const delBtn = t.closest('[data-delete-wish]');
-  if (delBtn) {
-    const wishId = delBtn.getAttribute('data-delete-wish');
-    if (!wishId || !sb) return;
-    if (!window.confirm('Xóa lời chúc này khỏi cây?')) return;
-    const { error } = await sb.from('wishes').delete().eq('id', wishId);
-    if (error) return showToast(error.message || 'Không xóa được (kiểm tra RLS DELETE).');
-    allWishes = allWishes.filter((w) => String(w.id) !== String(wishId));
-    renderWishes();
-    return showToast('Đã xóa lời chúc.');
-  }
-
-  const chip = t.closest('.filter-group .chip');
-  if (chip) { activeFilter = chip.dataset.filter || 'all'; renderHeader(); renderWishes(); return; }
-
   const tpl = t.closest('.template-row .tpl');
   if (tpl) { activeTemplate = tpl.dataset.tpl || 'crimson'; document.querySelectorAll('.tpl').forEach(b=>b.classList.toggle('active',b===tpl)); return; }
 
@@ -460,7 +404,7 @@ document.addEventListener('click', async (e) => {
     ctx.fillStyle = fg; ctx.textAlign = 'center';
     ctx.font = 'bold 54px sans-serif'; ctx.fillText('TẾT ĐINH MÙI 2027', 540, 220);
     ctx.font = '34px sans-serif'; ctx.fillText(currentTreeName, 540, 290);
-    const quote = (el('messageInput')?.value || '').trim() || getFilteredWishes()[0]?.message || 'Chúc mừng năm mới an khang!';
+    const quote = (el('messageInput')?.value || '').trim() || getTreeWishes()[0]?.message || 'Chúc mừng năm mới an khang!';
     ctx.font = 'bold 44px sans-serif'; ctx.fillText(`“${quote.slice(0,56)}”`, 540, 650);
     const a = document.createElement('a'); a.download = `the-tet-2027-${currentTreeId}.png`; a.href = canvas.toDataURL('image/png'); a.click();
     showToast('Đã tải thẻ PNG.');
