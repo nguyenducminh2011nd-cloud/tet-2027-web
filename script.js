@@ -1,14 +1,13 @@
 // === CẤU HÌNH SUPABASE ===
-// Có thể điền trực tiếp ở đây hoặc gán qua window.SUPABASE_CONFIG trước khi load script.js
+// Thay SUPABASE_URL bằng Project URL thật từ Settings -> Data API (https://<ref>.supabase.co)
 const cfg = window.SUPABASE_CONFIG || {};
 const SUPABASE_URL = cfg.url || 'https://YOUR_PROJECT_REF.supabase.co';
-const SUPABASE_ANON_KEY = cfg.anonKey || 'YOUR_SUPABASE_ANON_KEY';
+const SUPABASE_ANON_KEY = cfg.anonKey || 'sb_publishable_o8O08I4ZFykn4f7It54BmA_tr_8lhDq';
 
 const hasSupabaseConfig =
   SUPABASE_URL.startsWith('https://') &&
   !SUPABASE_URL.includes('YOUR_PROJECT_REF') &&
-  SUPABASE_ANON_KEY &&
-  !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY');
+  Boolean(SUPABASE_ANON_KEY);
 
 const sb =
   hasSupabaseConfig && window.supabase?.createClient
@@ -129,7 +128,7 @@ function renderWishes(emptyMessage = 'Chưa có lời chúc nào trong bộ lọ
 
 async function fetchWishes() {
   if (!sb) {
-    renderWishes('Chưa cấu hình SUPABASE_URL / SUPABASE_ANON_KEY trong script.js.');
+    renderWishes('Chưa điền SUPABASE_URL thật trong script.js.');
     return;
   }
 
@@ -191,7 +190,7 @@ el('presetChips').addEventListener('click', (e) => {
 
 el('wishForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (!sb) return showToast('Hãy điền SUPABASE_URL và ANON_KEY trước.');
+  if (!sb) return showToast('Hãy điền SUPABASE_URL thật trước.');
 
   const until = Number(localStorage.getItem(CD_KEY) || 0);
   if (Date.now() < until) return showToast('Đang trong thời gian chờ 30s.');
