@@ -10,8 +10,8 @@ const COOLDOWN_MS = 30_000;
 const SAVED_TREE_KEY = 'tet2027_personal_tree';
 
 const FLOWER_SPOTS = [
-  [24, 34], [36, 26], [50, 22], [64, 28], [75, 38],
-  [29, 48], [43, 40], [57, 42], [70, 52], [49, 54]
+  [22, 42], [31, 30], [43, 25], [55, 24], [67, 32],
+  [76, 44], [28, 52], [44, 43], [59, 46], [71, 55]
 ];
 
 const params = new URLSearchParams(window.location.search);
@@ -177,14 +177,40 @@ function castDailyFortune() {
 function renderSvgPeachBlossoms() {
   const g = el('svgPeachBlossoms');
   if (!g) return;
-  const buds = [[156,136,-35],[184,112,-28],[224,86,-20],[316,94,-15],[382,82,22],[486,116,35],[540,144,42]];
-  const flowers = [[178,128,11],[246,102,12],[326,112,13],[358,100,14],[432,136,12],[470,134,11],[506,146,10]];
-  const petals = (rad) => [0,72,144,216,288]
-    .map((deg) => `<ellipse cx="0" cy="${-rad*0.58}" rx="${rad*0.42}" ry="${rad*0.58}" transform="rotate(${deg})" fill="#ffc4d6" opacity="0.95"/>`)
-    .join('');
-  g.innerHTML =
-    buds.map(([x,y,r]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="9" transform="rotate(${r} ${x} ${y})" fill="#ff9ebb" />`).join('') +
-    flowers.map(([x,y,rad]) => `<g transform="translate(${x},${y})">${petals(rad)}<circle r="${rad*0.28}" fill="#ffe58f"/></g>`).join('');
+
+  const clusters = [
+    [152, 166], [192, 132], [214, 104], [282, 118], [334, 114],
+    [412, 88], [456, 104], [514, 126], [572, 152], [616, 172],
+    [175, 218], [212, 204], [268, 178], [376, 154], [478, 212],
+    [532, 238], [578, 192]
+  ];
+
+  const leaves = clusters.flatMap(([cx, cy], idx) =>
+    [-45, 25, 95].map((ang, k) => {
+      const r = 16 + ((idx + k) % 3) * 4;
+      const lx = cx + Math.cos((ang * Math.PI) / 180) * r;
+      const ly = cy + Math.sin((ang * Math.PI) / 180) * r;
+      return `<ellipse cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" rx="10" ry="4.5" transform="rotate(${ang + 35} ${lx.toFixed(1)} ${ly.toFixed(1)})" fill="${(idx + k) % 2 ? '#4d7c4a' : '#659b5e'}" opacity="0.72" />`;
+    })
+  );
+
+  const petalRing = (rad, color) =>
+    [0, 72, 144, 216, 288]
+      .map((deg) => `<ellipse cx="0" cy="${(-rad * 0.58).toFixed(1)}" rx="${(rad * 0.43).toFixed(1)}" ry="${(rad * 0.62).toFixed(1)}" transform="rotate(${deg})" fill="${color}" />`)
+      .join('');
+
+  const blossoms = clusters.flatMap(([cx, cy], i) => {
+    const mainFlower = `
+      <g transform="translate(${cx},${cy}) rotate(${(i * 29) % 360})">
+        ${petalRing(13, i % 2 === 0 ? '#ffb3cb' : '#ff8fb1')}
+        <circle r="3.4" fill="#ffe082" />
+      </g>`;
+    const sideBud = `
+      <ellipse cx="${cx + 14}" cy="${cy - 10}" rx="4.2" ry="8" transform="rotate(${28 + (i % 4) * 15} ${cx + 14} ${cy - 10})" fill="#ff6b9d" />`;
+    return [mainFlower, sideBud];
+  });
+
+  g.innerHTML = leaves.join('') + blossoms.join('');
 }
 
 function renderHeader() {
