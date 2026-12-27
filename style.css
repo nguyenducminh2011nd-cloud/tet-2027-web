@@ -107,7 +107,7 @@ body.fx-off .ambient-bg, body.fx-off .blossoms-layer { display: none; }
 .layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
 
-.tree-panel, .card { border-radius: 20px; padding: 18px; }
+.tree-panel, .card { border-radius: 20px; padding: 18px; display: flex; flex-direction: column; }
 
 .tree-switch-bar {
   position: relative;
@@ -153,7 +153,8 @@ body.fx-off .ambient-bg, body.fx-off .blossoms-layer { display: none; }
 
 .tree-stage {
   position: relative;
-  min-height: 290px;
+  flex: 1 1 auto;
+  min-height: 430px;
   border-radius: 16px;
   background: radial-gradient(circle at 50% 35%, rgba(255, 210, 180, 0.16), rgba(32, 6, 9, 0.72) 75%);
   border: 1px solid var(--panel-border);
@@ -162,7 +163,7 @@ body.fx-off .ambient-bg, body.fx-off .blossoms-layer { display: none; }
   align-items: flex-end;
   justify-content: center;
 }
-.peach-tree-svg { width: 100%; max-width: 600px; height: auto; pointer-events: none; z-index: 1; }
+.peach-tree-svg { width: 100%; max-width: 640px; height: auto; pointer-events: none; z-index: 1; }
 .tree-crown { position: absolute; top: 14px; z-index: 3; pointer-events: none; padding: 6px 16px; border-radius: 999px; background: rgba(45, 9, 13, 0.7); border: 1px solid var(--panel-border); font-size: 0.85rem; font-weight: 700; }
 .blossoms-layer { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
 
@@ -183,11 +184,10 @@ body.fx-off .ambient-bg, body.fx-off .blossoms-layer { display: none; }
 .blossom-pin:hover { transform: translate(-50%, -50%) scale(1.12); }
 .blossom-pin.locked::after { content: " 🔒"; font-size: 0.72rem; }
 
-.toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin: 14px 0; }
-.filter-group, .share-mini, .template-row, .row-gap, .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.row-gap, .presets, .template-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .presets { margin-top: 8px; }
 
-.chip, .tpl, .preset {
+.tpl, .preset {
   border: 1px solid var(--panel-border);
   background: rgba(255, 255, 255, 0.08);
   color: var(--ink);
@@ -196,88 +196,7 @@ body.fx-off .ambient-bg, body.fx-off .blossoms-layer { display: none; }
   cursor: pointer;
   font-size: 0.82rem;
 }
-.chip.active, .tpl.active { background: linear-gradient(135deg, var(--gold-1), var(--gold-2)); color: #26090c; font-weight: 700; }
-
-.wishes-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 16px;
-}
-
-.wish-card {
-  padding: 18px 20px;
-  border-radius: 18px;
-  background: linear-gradient(160deg, rgba(84, 18, 26, 0.78), rgba(34, 7, 10, 0.78));
-  border: 1px solid rgba(246, 211, 136, 0.28);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
-  transition: transform 0.16s ease, border-color 0.16s ease;
-}
-
-.wish-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(246, 211, 136, 0.55);
-}
-
-.wish-card--locked {
-  grid-column: 1 / -1;
-  text-align: center;
-  padding: 28px 22px;
-  background: radial-gradient(circle at 50% 0%, rgba(230, 190, 122, 0.16), rgba(34, 7, 10, 0.82));
-}
-
-.wish-card--locked .locked-count {
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: #f6dca6;
-  margin: 6px 0 4px;
-}
-
-.wish-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.86rem;
-  color: var(--muted);
-  margin-bottom: 8px;
-}
-
-.wish-card p {
-  margin: 8px 0 14px;
-  font-size: 1.02rem;
-  line-height: 1.55;
-  color: #fff8f0;
-}
-
-.wish-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.wish-tree-tag {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: #f2cf93;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(230, 190, 122, 0.14);
-}
-
-.btn-delete-wish {
-  border: 1px solid rgba(255, 160, 160, 0.5);
-  background: rgba(159, 18, 57, 0.58);
-  color: #ffe4e6;
-  border-radius: 999px;
-  padding: 4px 12px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.btn-delete-wish:hover {
-  background: rgba(225, 29, 72, 0.9);
-}
+.tpl.active { background: linear-gradient(135deg, var(--gold-1), var(--gold-2)); color: #26090c; font-weight: 700; }
 
 .wish-modal-quote {
   margin: 14px 0 18px;
