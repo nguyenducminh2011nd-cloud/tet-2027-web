@@ -3,28 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tết Đinh Mùi 2027 — Cây Hoa Đào Lời Chúc</title>
+  <title>Tết Đinh Mùi 2027 — Cây Hoa Đào Liquid Glass</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
-  <header class="topbar">
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-crimson"></span>
+    <span class="orb orb-gold"></span>
+    <span class="orb orb-peach"></span>
+  </div>
+
+  <header class="topbar glass">
     <div class="brand">
       <span class="badge" id="treeBadge">Cây chung Tết 2027</span>
       <h1 id="pageTitle">Cây Hoa Đào Đinh Mùi 2027</h1>
     </div>
     <nav class="actions">
       <button type="button" id="btnCreateTree" class="btn btn-primary">+ Tạo cây riêng</button>
-      <a href="?tree=main" id="linkMainTree" class="btn btn-ghost">Về cây chính</a>
-      <button type="button" id="btnGuide" class="btn btn-ghost">Hướng dẫn</button>
+      <a href="?tree=main" id="linkMainTree" class="btn btn-glass">Về cây chính</a>
+      <button type="button" id="btnGuide" class="btn btn-glass">Hướng dẫn</button>
     </nav>
   </header>
 
   <main class="layout">
-    <section class="tree-panel">
+    <section class="tree-panel glass">
       <div class="tree-stage" id="treeStage">
-        <div class="tree-crown">🌸 Đinh Mùi 2027 🌸</div>
+        <div class="lantern lantern-l">🏮</div>
+        <div class="lantern lantern-r">🏮</div>
+        <div class="tree-crown glass-pill">🌸 Đinh Mùi 2027 • Vạn Sự Như Ý 🌸</div>
         <div class="blossoms-layer" id="blossomsLayer"></div>
         <div class="trunk"></div>
       </div>
@@ -36,8 +44,8 @@
           <button type="button" class="chip" data-filter="24h">24 giờ qua</button>
         </div>
         <div class="share-mini">
-          <button type="button" id="btnCopyCurrent" class="btn btn-sm">Copy link cây</button>
-          <button type="button" id="btnQrCurrent" class="btn btn-sm">QR cây này</button>
+          <button type="button" id="btnCopyCurrent" class="btn btn-sm btn-glass">Copy link cây</button>
+          <button type="button" id="btnQrCurrent" class="btn btn-sm btn-glass">QR cây này</button>
         </div>
       </div>
 
@@ -45,7 +53,7 @@
     </section>
 
     <aside class="side-panel">
-      <div class="card">
+      <div class="card glass">
         <h2>Treo lời chúc lên cây</h2>
         <form id="wishForm">
           <label for="authorInput">Tên của bạn</label>
@@ -65,28 +73,28 @@
         </form>
       </div>
 
-      <div class="card">
+      <div class="card glass">
         <h2>Gieo quẻ 6 hào đầu năm</h2>
         <div class="hexagram" id="hexagramBox">Chưa gieo quẻ</div>
         <p class="hex-desc" id="hexDesc">Bấm nút để gieo 6 hào nhận thông điệp Đinh Mùi 2027.</p>
         <button type="button" id="btnDivinate" class="btn btn-accent full">Gieo quẻ ngay</button>
       </div>
 
-      <div class="card">
+      <div class="card glass">
         <h2>Xuất thẻ chúc PNG (3 mẫu)</h2>
         <div class="template-row">
           <button type="button" class="tpl active" data-tpl="crimson">Đỏ Son</button>
           <button type="button" class="tpl" data-tpl="gold">Hoàng Kim</button>
           <button type="button" class="tpl" data-tpl="peach">Hoa Đào</button>
         </div>
-        <button type="button" id="btnExportCard" class="btn btn-ghost full">Tải thẻ PNG</button>
+        <button type="button" id="btnExportCard" class="btn btn-glass full">Tải thẻ PNG</button>
       </div>
     </aside>
   </main>
 
   <!-- Modal tạo cây riêng + QR -->
   <div class="modal hidden" id="treeModal" aria-hidden="true">
-    <div class="modal-box">
+    <div class="modal-box glass-modal">
       <button type="button" class="close-btn" data-close="treeModal">×</button>
       <h2>Tạo cây hoa đào riêng</h2>
       <p class="muted">Lời chúc gửi vào cây riêng sẽ tự động đồng bộ lên cây chính.</p>
@@ -98,9 +106,9 @@
         <div id="private-qr-box"></div>
         <input id="generatedTreeUrl" type="text" readonly />
         <div class="row-gap">
-          <button type="button" id="btnCopyGenerated" class="btn btn-sm">Copy link</button>
+          <button type="button" id="btnCopyGenerated" class="btn btn-sm btn-glass">Copy link</button>
           <button type="button" id="btnDownloadQr" class="btn btn-sm btn-accent">Tải QR PNG</button>
-          <a id="btnOpenGenerated" href="#" class="btn btn-sm btn-ghost">Mở cây</a>
+          <a id="btnOpenGenerated" href="#" class="btn btn-sm btn-glass">Mở cây</a>
         </div>
       </div>
     </div>
@@ -108,7 +116,7 @@
 
   <!-- Modal hướng dẫn -->
   <div class="modal hidden" id="guideModal" aria-hidden="true">
-    <div class="modal-box">
+    <div class="modal-box glass-modal">
       <button type="button" class="close-btn" data-close="guideModal">×</button>
       <h2>Hướng dẫn nhanh</h2>
       <ol class="guide-list">
