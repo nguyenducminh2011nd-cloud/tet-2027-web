@@ -36,7 +36,6 @@ let allWishes = [];
 let activeFilter = currentTreeId === 'main' ? 'all' : 'current';
 let activeTemplate = 'crimson';
 let lastGenerated = null;
-let previewUnlocked = false;
 let fxEnabled = true;
 let presetBatchIdx = 0;
 let realtimeChannel = null;
@@ -46,7 +45,7 @@ const draftKey = () => `tet2027_draft_${currentTreeId}`;
 const cdKey = () => `tet2027_cd_${currentTreeId}`;
 
 function isTreeLocked() {
-  return Date.now() < TET_TARGET_MS && !previewUnlocked;
+  return Date.now() < TET_TARGET_MS;
 }
 
 function showToast(msg) {
@@ -242,20 +241,46 @@ function getFilteredWishes() {
   });
 }
 
+function openWishModal(wish) {
+  if (!wish) return;
+  if (el('wishModalTree')) el('wishModalTree').textContent = wish.tree_name || wish.tree_id || 'Cây chung';
+  if (el('wishModalAuthor')) el('wishModalAuthor').textContent = wish.author || 'Ẩn danh';
+  if (el('wishModalTime')) {
+    el('wishModalTime').textContent = wish.created_at
+      ? new Date(wish.created_at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })
+      : '';
+  }
+  if (el('wishModalMessage')) el('wishModalMessage').textContent = wish.message || '';
+  openModal('wishModal');
+}
+
 function renderWishes() {
   const list = getFilteredWishes();
   renderBlossoms(list);
   const box = el('wishesList');
   if (!box) return;
+
+  if (isTreeLocked()) {
+    box.innerHTML = `
+      <article class="wish-card wish-card--locked">
+        <div>🔒 Đang khóa tới Giao thừa (06/02/2027)</div>
+        <div class="locked-count">${list.length} lời chúc đang nở ngầm trên cây</div>
+        <p class="muted" style="margin: 0;">Bấm vào từng bông hoa trên cây để kiểm tra trạng thái khóa.</p>
+      </article>
+    `;
+    return;
+  }
+
   if (!list.length) {
     box.innerHTML = '<p class="muted">Chưa có lời chúc nào trong bộ lọc này.</p>';
     return;
   }
+
   box.innerHTML = list.map((w) => `
     <article class="wish-card">
       <div class="wish-meta">
         <strong>${escapeHtml(w.author || 'Ẩn danh')}</strong>
-        <span>${w.created_at ? new Date(w.created_at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}) : ''}</span>
+        <span>${w.created_at ? new Date(w.created_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
       </div>
       <p>${escapeHtml(w.message || '')}</p>
       <div class="wish-actions">
@@ -344,7 +369,7 @@ document.addEventListener('click', async (e) => {
     }
     const wishId = flowerBtn.getAttribute('data-flower-wish');
     const found = allWishes.find((w) => String(w.id) === String(wishId));
-    if (found) showToast(`${found.author || 'Ẩn danh'}: ${found.message || ''}`);
+    if (found) openWishModal(found);
     return;
   }
 
@@ -361,12 +386,6 @@ document.addEventListener('click', async (e) => {
   if (t.closest('#btnCastDaily')) return castDailyFortune();
   if (t.closest('#btnCycleWishes')) { presetBatchIdx += 1; renderPresetChips(); return showToast('Đã đổi bộ câu chúc.'); }
 
-  if (t.closest('#btnPreviewUnlock')) {
-    previewUnlocked = !previewUnlocked;
-    updateCountdown();
-    renderWishes();
-    return showToast(previewUnlocked ? 'Đang xem thử mở khóa hoa.' : 'Đã bật lại khóa tới Giao thừa.');
-  }
   if (t.closest('#btnToggleFx')) {
     fxEnabled = !fxEnabled;
     document.body.classList.toggle('fx-off', !fxEnabled);
