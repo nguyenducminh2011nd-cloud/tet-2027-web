@@ -5,7 +5,6 @@
   --glass-highlight: rgba(255, 255, 255, 0.62);
   --ink: #fff8f5;
   --muted: rgba(255, 237, 228, 0.84);
-  --gold: #f7c552;
 }
 
 * { box-sizing: border-box; }
@@ -22,21 +21,8 @@ body {
   overflow-x: hidden;
 }
 
-.ambient-bg {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.orb {
-  position: absolute;
-  border-radius: 999px;
-  filter: blur(76px);
-  opacity: 0.46;
-  pointer-events: none;
-  animation: drift 12s ease-in-out infinite alternate;
-}
+.ambient-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.orb { position: absolute; border-radius: 999px; filter: blur(76px); opacity: 0.46; pointer-events: none; animation: drift 12s ease-in-out infinite alternate; }
 .orb-crimson { width: 340px; height: 340px; background: #fb7185; top: -80px; left: -60px; }
 .orb-gold { width: 310px; height: 310px; background: #fbbf24; bottom: 30px; right: -70px; animation-delay: -4s; }
 .orb-peach { width: 270px; height: 270px; background: #f9a8d4; top: 44%; left: 38%; animation-delay: -8s; }
@@ -158,22 +144,6 @@ body {
   filter: drop-shadow(0 8px 16px rgba(59, 8, 16, 0.26));
 }
 
-.lantern {
-  position: absolute;
-  top: 14px;
-  font-size: 1.65rem;
-  z-index: 3;
-  pointer-events: none;
-  animation: swing 3.6s ease-in-out infinite;
-}
-.lantern-l { left: 18px; }
-.lantern-r { right: 18px; animation-delay: -1.8s; }
-
-@keyframes swing {
-  0%, 100% { transform: rotate(-6deg); }
-  50% { transform: rotate(6deg); }
-}
-
 .glass-pill {
   background: rgba(255, 248, 246, 0.24);
   border: 1px solid rgba(255, 244, 228, 0.55);
@@ -192,15 +162,11 @@ body {
   font-size: 0.9rem;
 }
 
-.blossoms-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-}
+.blossoms-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .blossom {
   position: absolute;
-  font-size: 1.15rem;
+  font-size: 0.98rem;
+  opacity: 0.72;
   pointer-events: none;
   animation: floatPetal 4.8s ease-in-out infinite;
 }
@@ -233,6 +199,8 @@ body {
   color: #fff;
   border-color: rgba(255, 248, 220, 0.82);
 }
+
+.tree-presets { margin-top: 8px; margin-bottom: 4px; }
 
 .wishes-grid {
   display: grid;
