@@ -23,7 +23,6 @@
     <nav class="actions">
       <span class="sync-pill" id="syncStatus">• Đang đồng bộ</span>
       <button type="button" id="btnGuide" class="btn btn-glass btn-sm">Hướng dẫn</button>
-      <button type="button" id="btnPreviewUnlock" class="btn btn-glass btn-sm">Xem thử mở khóa</button>
       <button type="button" id="btnToggleFx" class="btn btn-glass btn-sm">Hiệu ứng: BẬT</button>
     </nav>
   </header>
@@ -197,8 +196,21 @@
       <button type="button" class="close-btn" data-close="guideModal">×</button>
       <h2>Hướng dẫn sử dụng</h2>
       <p class="muted">1. Mặc định vào <b>Cây chung</b>; bấm <b>Cây riêng</b> ngay trên cây để chuyển đổi.</p>
-      <p class="muted">2. Bấm vào bông hoa trên cây để xem lời chúc (nếu chưa tới Giao thừa sẽ báo đang khóa).</p>
+      <p class="muted">2. Hoa trên cây khóa tới Giao thừa 06/02/2027; khi mở khóa mới xem được nội dung.</p>
       <p class="muted">3. Nút <b>Xóa</b> trên thẻ lời chúc sẽ xóa khỏi Supabase (nếu RLS/grant đã mở).</p>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="wishModal" aria-hidden="true">
+    <div class="modal-box glass-panel">
+      <button type="button" class="close-btn" data-close="wishModal">×</button>
+      <span class="mini-tag" id="wishModalTree">Cây chung Tết 2027</span>
+      <h2 id="wishModalAuthor" style="margin-top: 10px;">Lời chúc</h2>
+      <p class="muted" id="wishModalTime"></p>
+      <div class="wish-modal-quote" id="wishModalMessage"></div>
+      <div class="row-gap" style="justify-content: flex-end;">
+        <button type="button" class="btn btn-sm btn-glass" data-close="wishModal">Đóng</button>
+      </div>
     </div>
   </div>
 
