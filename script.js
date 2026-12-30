@@ -8,6 +8,8 @@ const sb = window.supabase?.createClient
 const TET_TARGET_MS = new Date('2027-02-06T00:00:00+07:00').getTime();
 const COOLDOWN_MS = 30_000;
 const SAVED_TREE_KEY = 'tet2027_personal_tree';
+const GUIDE_DISMISSED_KEY = 'tet2027_guide_dismissed';
+const FORTUNE_LOG_KEY = 'tet2027_fortune_log';
 
 const FLOWER_SPOTS = [
   [22, 42], [31, 30], [43, 25], [55, 24], [67, 32],
@@ -119,14 +121,34 @@ function updateCountdown() {
 }
 
 const DAILY_HEX_BANK = [
-  { name: 'Kiền Vi Thiên • Khởi Khí', tier: 'Đại Cát', study: 'Tư duy sắc, hợp thi cử.', money: 'Dòng tiền mở.', family: 'Có tin vui.' },
-  { name: 'Địa Thiên Thái • Hanh Thông', tier: 'Thượng Cát', study: 'Học đâu thấm đó.', money: 'Thuận buồm.', family: 'Sum vầy ấm áp.' },
-  { name: 'Phong Hỏa Gia Nhân • Vững Gốc', tier: 'Cát Lợi', study: 'Hợp làm nhóm.', money: 'Tích lũy bền.', family: 'Nhà cửa yên ổn.' },
-  { name: 'Thủy Sơn Kiển • Tĩnh Tâm', tier: 'Bình Ổn', study: 'Rà lại lỗ hổng.', money: 'Giữ vốn là chính.', family: 'Lắng nghe nhiều hơn.' }
+  { name: 'Kiền Vi Thiên • Khởi Khí', tier: 'Đại Cát', element: 'Kim', study: 'Tư duy sắc, hợp thi cử & lập kế hoạch dài.', money: 'Dòng tiền mở, dễ gặp cơ hội đúng lúc.', family: 'Có tin vui, gia đạo phấn chấn.' },
+  { name: 'Địa Thiên Thái • Hanh Thông', tier: 'Thượng Cát', element: 'Thổ', study: 'Học đâu thấm đó, dễ gặp người dẫn dắt.', money: 'Thuận buồm, thu chi cân đối.', family: 'Sum vầy ấm áp, trên dưới đồng lòng.' },
+  { name: 'Phong Hỏa Gia Nhân • Vững Gốc', tier: 'Cát Lợi', element: 'Mộc', study: 'Hợp làm nhóm, chia sẻ tài liệu hiệu quả.', money: 'Tích lũy bền, tránh chi cảm tính.', family: 'Nhà cửa yên ổn, giữ nề nếp tốt.' },
+  { name: 'Thủy Sơn Kiển • Tĩnh Tâm', tier: 'Bình Ổn', element: 'Thủy', study: 'Rà lại lỗ hổng nền tảng trước khi tăng tốc.', money: 'Giữ vốn là chính, chưa vội đầu tư lớn.', family: 'Lắng nghe nhiều hơn, tránh tranh cãi vặt.' },
+  { name: 'Hỏa Thiên Đại Hữu • Vượng Khí', tier: 'Đại Cát', element: 'Hỏa', study: 'Tự tin trình bày, ghi điểm ở mốc đánh giá.', money: 'Có lộc bất ngờ, biết chia sẻ đúng chỗ.', family: 'Không khí rôm rả, nhiều cuộc gặp gỡ.' },
+  { name: 'Lôi Địa Dự • Đón Nhịp', tier: 'Thượng Cát', element: 'Mộc', study: 'Chuẩn bị sớm sẽ nhàn về cuối kỳ.', money: 'Sinh lời từ kỹ năng hoặc dự án phụ.', family: 'Có chuyến đi hoặc tin báo xa.' }
 ];
+
+const LINE_MEANINGS = {
+  1: 'Hào 1 (Nền tảng): chú ý thói quen nhỏ & sức khỏe.',
+  2: 'Hào 2 (Nội lực): giữ đúng nguyên tắc, tránh nóng vội.',
+  3: 'Hào 3 (Chuyển giao): cân nhắc kỹ trước khi nhận thêm việc.',
+  4: 'Hào 4 (Kết nối): hợp tác đúng người sẽ mở lối.',
+  5: 'Hào 5 (Chủ đạo): rõ mục tiêu, quyết đoán có chừng mực.',
+  6: 'Hào 6 (Đỉnh quẻ): biết điểm dừng & tổng kết kinh nghiệm.'
+};
 
 function getTodayKey() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+}
+
+function getFortuneLog() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FORTUNE_LOG_KEY) || '[]');
+    return Array.isArray(raw) ? raw : [];
+  } catch (_) {
+    return [];
+  }
 }
 
 function renderDailyFortune() {
@@ -135,12 +157,32 @@ function renderDailyFortune() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) {}
 
-  if (el('fortuneDateMeta')) el('fortuneDateMeta').textContent = saved ? `Ngày ${today} • Đã lưu cố định (0 lượt)` : `Ngày ${today} • Còn 1 lượt`;
+  if (el('fortuneDateMeta')) {
+    el('fortuneDateMeta').textContent = saved
+      ? `Ngày ${today} • Đã lưu cố định (0 lượt)`
+      : `Ngày ${today} • Còn 1 lượt`;
+  }
   if (el('btnCastDaily')) el('btnCastDaily').disabled = Boolean(saved);
   if (!saved) return;
 
   if (el('fortuneTitle')) el('fortuneTitle').textContent = saved.title;
   if (el('fortuneDesc')) el('fortuneDesc').textContent = saved.desc;
+
+  if (el('fortuneTags')) {
+    el('fortuneTags').innerHTML = [
+      saved.tier ? `<span class="ftag">${escapeHtml(saved.tier)}</span>` : '',
+      saved.element ? `<span class="ftag">Ngũ hành: ${escapeHtml(saved.element)}</span>` : '',
+      saved.movingPos ? `<span class="ftag">Hào động: H${escapeHtml(String(saved.movingPos))}</span>` : ''
+    ].join('');
+  }
+
+  if (el('fortuneAspects')) {
+    el('fortuneAspects').innerHTML = `
+      <div class="aspect-box"><b>Học tập / Công việc</b>${escapeHtml(saved.study || '')}</div>
+      <div class="aspect-box"><b>Tài lộc</b>${escapeHtml(saved.money || '')}</div>
+      <div class="aspect-box"><b>Gia đạo</b>${escapeHtml(saved.family || '')}</div>
+    `;
+  }
 
   const rows = [...document.querySelectorAll('#hexBars .hex-row')];
   saved.lines.slice().reverse().forEach((line, idx) => {
@@ -165,13 +207,43 @@ function castDailyFortune() {
   const transYang = lines.map((l) => (l.moving ? !l.yang : l.yang)).filter(Boolean).length;
   const trans = DAILY_HEX_BANK[transYang % DAILY_HEX_BANK.length];
 
-  localStorage.setItem(key, JSON.stringify({
+  const payload = {
+    date: today,
+    tier: pick.tier,
+    element: pick.element,
+    movingPos,
     title: `${pick.name} (${pick.tier})`,
-    desc: `Hào ${movingPos} động → biến sang ${trans.name}. Học/việc: ${pick.study} Lộc: ${pick.money} Gia đạo: ${pick.family}`,
+    desc: `${LINE_MEANINGS[movingPos]} Biến sang ${trans.name}.`,
+    study: pick.study,
+    money: pick.money,
+    family: pick.family,
     lines
-  }));
+  };
+
+  localStorage.setItem(key, JSON.stringify(payload));
+
+  const log = getFortuneLog().filter((item) => item.date !== today);
+  log.unshift(payload);
+  localStorage.setItem(FORTUNE_LOG_KEY, JSON.stringify(log.slice(0, 30)));
+
   renderDailyFortune();
-  showToast('Đã gieo quẻ & lưu cố định cho hôm nay!');
+  showToast('Đã gieo quẻ & lưu nhật ký cho hôm nay!');
+}
+
+function renderFortuneHistory() {
+  const box = el('fortuneHistoryList');
+  if (!box) return;
+  const log = getFortuneLog();
+  if (!log.length) {
+    box.innerHTML = '<p class="muted">Chưa có quẻ nào được lưu trong nhật ký.</p>';
+    return;
+  }
+  box.innerHTML = log.map((item) => `
+    <div class="history-item">
+      <strong>${escapeHtml(item.date)} • ${escapeHtml(item.title)}</strong>
+      <div class="muted">${escapeHtml(item.desc)}</div>
+    </div>
+  `).join('');
 }
 
 function renderSvgPeachBlossoms() {
@@ -314,7 +386,17 @@ function updateCooldownUI() {
 }
 
 function openModal(id) { el(id)?.classList.remove('hidden'); }
-function closeModal(id) { el(id)?.classList.add('hidden'); }
+function closeModal(id) {
+  if (id === 'guideModal' && el('guideDontShowAgain')?.checked) {
+    localStorage.setItem(GUIDE_DISMISSED_KEY, '1');
+  }
+  el(id)?.classList.add('hidden');
+}
+
+function switchGuideTab(tabName) {
+  document.querySelectorAll('.guide-tab').forEach((btn) => btn.classList.toggle('active', btn.dataset.gtab === tabName));
+  document.querySelectorAll('.guide-pane').forEach((pane) => pane.classList.toggle('hidden', pane.id !== `gtab-${tabName}`));
+}
 
 function renderQrForTree(treeId, treeName) {
   const url = buildTreeUrl(treeId, treeName);
@@ -358,15 +440,19 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  const gtab = t.closest('.guide-tab')?.dataset.gtab;
+  if (gtab) return switchGuideTab(gtab);
+
   const closeId = t.closest('[data-close]')?.getAttribute('data-close');
   if (closeId) return closeModal(closeId);
-  if (t.classList.contains('modal')) return t.classList.add('hidden');
+  if (t.classList.contains('modal')) return closeModal(t.id);
 
   if (t.closest('#btnCreateTree')) {
     if (personalTree && el('newTreeName')) el('newTreeName').value = personalTree.name;
     return openModal('treeModal');
   }
-  if (t.closest('#btnGuide')) return openModal('guideModal');
+  if (t.closest('#btnGuide')) { switchGuideTab('flow'); return openModal('guideModal'); }
+  if (t.closest('#btnFortuneHistory')) { renderFortuneHistory(); return openModal('fortuneHistoryModal'); }
   if (t.closest('#btnRefreshWishes')) return fetchWishes(false);
   if (t.closest('#btnCastDaily')) return castDailyFortune();
   if (t.closest('#btnCycleWishes')) { presetBatchIdx += 1; renderPresetChips(); return showToast('Đã đổi bộ câu chúc.'); }
@@ -396,7 +482,7 @@ document.addEventListener('click', async (e) => {
   }
 
   if (t.closest('#btnGenerateTree')) {
-    const name = (el('newTreeName')?.value || '').trim();
+    const name = (el('newTreeName')?.value || '').trim().slice(0, 50);
     if (!name) return showToast('Chọn hoặc nhập tên cây trước nhé.');
     const slug = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') + '-' + Math.random().toString(36).slice(2,6);
     personalTree = { id: slug, name };
@@ -443,9 +529,9 @@ document.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!sb) return;
   if (Date.now() < Number(localStorage.getItem(cdKey()) || 0)) return showToast('Đang chờ cooldown 30s.');
-  const author = (el('authorInput')?.value || '').trim();
-  const message = (el('messageInput')?.value || '').trim();
-  if (!author || !message) return;
+  const author = (el('authorInput')?.value || '').trim().slice(0, 40);
+  const message = (el('messageInput')?.value || '').trim().slice(0, 240);
+  if (!author || !message) return showToast('Nhập đủ tên và lời chúc nhé.');
   const { error } = await sb.from('wishes').insert([{ author, message, tree_id: currentTreeId, tree_name: currentTreeName }]);
   if (error) return showToast(error.message || 'Gửi thất bại.');
   localStorage.setItem(cdKey(), String(Date.now() + COOLDOWN_MS));
@@ -465,6 +551,12 @@ function init() {
   loadDraft();
   updateCooldownUI();
   updateCountdown();
+
+  if (!localStorage.getItem(GUIDE_DISMISSED_KEY)) {
+    switchGuideTab('flow');
+    openModal('guideModal');
+  }
+
   setInterval(updateCountdown, 1000);
   setInterval(updateCooldownUI, 1000);
   fetchWishes(false);
