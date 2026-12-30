@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tết Đinh Mùi 2027 — Cây Hoa Đào</title>
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://nguyenducminh2011nd-cloud.github.io/tet-2027-web/" />
+  <meta property="og:title" content="Tết Đinh Mùi 2027 — Cây Hoa Đào" />
+  <meta property="og:description" content="Treo lời chúc lên cây đào, gieo quẻ 6 hào đầu năm và chờ Giao thừa mở khóa." />
+  <meta property="og:image" content="https://nguyenducminh2011nd-cloud.github.io/tet-2027-web/og-tet-2027.png" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -22,7 +27,7 @@
     </div>
     <nav class="actions">
       <span class="sync-pill" id="syncStatus">• Đang đồng bộ</span>
-      <button type="button" id="btnGuide" class="btn btn-glass btn-sm">Hướng dẫn</button>
+      <button type="button" id="btnGuide" class="btn btn-glass btn-sm">Hướng dẫn &amp; tra cứu</button>
       <button type="button" id="btnToggleFx" class="btn btn-glass btn-sm">Hiệu ứng: BẬT</button>
     </nav>
   </header>
@@ -45,25 +50,30 @@
     <section class="fortune-card glass-panel">
       <div class="fortune-head">
         <div>
-          <span class="mini-tag">ĐINH MÙI 2027 • 1 QUẺ / NGÀY</span>
+          <span class="mini-tag">ĐINH MÙI 2027 • 1 QUẺ / NGÀY • LƯU NHẬT KÝ</span>
           <h3>🌱 Gieo Quẻ Đầu Năm</h3>
           <p class="fortune-meta" id="fortuneDateMeta">Đang tải lượt hôm nay...</p>
         </div>
-        <button type="button" id="btnCastDaily" class="btn btn-gold">🌱 Gieo quẻ hôm nay</button>
+        <div class="row-gap">
+          <button type="button" id="btnFortuneHistory" class="btn btn-glass btn-sm">Nhật ký quẻ</button>
+          <button type="button" id="btnCastDaily" class="btn btn-gold">🌱 Gieo quẻ hôm nay</button>
+        </div>
       </div>
 
       <div class="fortune-body">
         <div class="hex-bars" id="hexBars" aria-hidden="true">
-          <div class="hex-row" data-line="6"><span></span></div>
-          <div class="hex-row" data-line="5"><span></span></div>
-          <div class="hex-row" data-line="4"><span></span></div>
-          <div class="hex-row" data-line="3"><span></span></div>
-          <div class="hex-row" data-line="2"><span></span></div>
-          <div class="hex-row" data-line="1"><span></span></div>
+          <div class="hex-row" data-line="6"><i class="line-label">H6</i><span></span></div>
+          <div class="hex-row" data-line="5"><i class="line-label">H5</i><span></span></div>
+          <div class="hex-row" data-line="4"><i class="line-label">H4</i><span></span></div>
+          <div class="hex-row" data-line="3"><i class="line-label">H3</i><span></span></div>
+          <div class="hex-row" data-line="2"><i class="line-label">H2</i><span></span></div>
+          <div class="hex-row" data-line="1"><i class="line-label">H1</i><span></span></div>
         </div>
         <div class="fortune-copy">
+          <div class="fortune-tags" id="fortuneTags"></div>
           <strong id="fortuneTitle">Sẵn sàng gieo quẻ</strong>
           <p id="fortuneDesc">Hệ thống sẽ tung 6 hào (từ dưới lên), đánh dấu hào động, tính quẻ biến và lưu cố định cho hôm nay.</p>
+          <div class="fortune-aspects" id="fortuneAspects"></div>
         </div>
       </div>
     </section>
@@ -205,12 +215,60 @@
   </div>
 
   <div class="modal hidden" id="guideModal" aria-hidden="true">
-    <div class="modal-box glass-panel">
+    <div class="modal-box glass-panel modal-wide">
       <button type="button" class="close-btn" data-close="guideModal">×</button>
-      <h2>Hướng dẫn sử dụng</h2>
-      <p class="muted">1. Mặc định vào <b>Cây chung</b>; bấm <b>Cây riêng</b> ngay trên cây để chuyển đổi.</p>
-      <p class="muted">2. Hoa trên cây khóa tới Giao thừa 06/02/2027; khi mở khóa mới xem được nội dung.</p>
-      <p class="muted">3. Lời chúc cũ trước Giao thừa có thể xóa trực tiếp trong Supabase Table Editor.</p>
+      <h2>Hướng dẫn chi tiết &amp; bảng tra cứu</h2>
+      <p class="muted">Dành cho người mới vào lần đầu — bạn có thể mở lại mục này bất cứ lúc nào từ thanh trên cùng.</p>
+
+      <div class="guide-tabs" role="tablist">
+        <button type="button" class="guide-tab active" data-gtab="flow">Cách dùng</button>
+        <button type="button" class="guide-tab" data-gtab="fortune">Tra cứu quẻ</button>
+        <button type="button" class="guide-tab" data-gtab="privacy">Cây &amp; bảo mật</button>
+      </div>
+
+      <div class="guide-pane" id="gtab-flow">
+        <ol class="guide-list">
+          <li><b>Treo lời chúc:</b> Nhập tên (hoặc chọn chip nhanh), viết lời chúc tối đa 240 ký tự rồi bấm <b>Gửi lời chúc</b>. Mỗi cây có cooldown 30 giây và tự lưu nháp.</li>
+          <li><b>Khóa Giao thừa:</b> Trước <code>06/02/2027 00:00 (GMT+7)</code>, các bông hoa trên cây có biểu tượng 🔒 — bấm vào chỉ báo khóa, chưa mở nội dung.</li>
+          <li><b>Xuất thẻ PNG:</b> Chọn 1 trong 3 mẫu (Đỏ Son, Hoàng Kim, Hoa Đào) rồi tải ảnh về gửi mạng xã hội.</li>
+        </ol>
+      </div>
+
+      <div class="guide-pane hidden" id="gtab-fortune">
+        <table class="lookup-table">
+          <thead>
+            <tr><th>Ký hiệu</th><th>Ý nghĩa</th><th>Cách đọc nhanh</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>───</code> (Hào Dương)</td><td>Khí mạnh, chủ động</td><td>Hợp bứt phá, quyết đoán, làm việc lớn.</td></tr>
+            <tr><td><code>─ ─</code> (Hào Âm)</td><td>Nhu hòa, tích lũy</td><td>Hợp quan sát, rà soát, giữ nhịp ổn định.</td></tr>
+            <tr><td>Viền vàng <b>H1–H6</b></td><td>Hào động → Quẻ biến</td><td>H1 gốc/nền → H6 đỉnh/tổng kết. Hào động cho biết điểm xoay chuyển của quẻ.</td></tr>
+          </tbody>
+        </table>
+        <p class="muted" style="margin-top:10px;">Mỗi ngày chỉ có 1 lượt gieo cố định và tự lưu vào <b>Nhật ký quẻ</b> để tra lại.</p>
+      </div>
+
+      <div class="guide-pane hidden" id="gtab-privacy">
+        <ul class="guide-list">
+          <li><b>Cây chung vs Cây riêng:</b> Cây chung dùng cho cả cộng đồng; Cây riêng tạo link/QR riêng cho lớp hoặc gia đình (lưu mặc định trên trình duyệt hiện tại).</li>
+          <li><b>Lưu ý dữ liệu:</b> Nội dung lời chúc đồng bộ qua Supabase; không nên điền thông tin nhạy cảm (SĐT cá nhân, địa chỉ nhà, mật khẩu).</li>
+          <li><b>Kiểm duyệt:</b> Lời chúc cũ hoặc không phù hợp do quản trị viên dọn trong Supabase Table Editor.</li>
+        </ul>
+      </div>
+
+      <div class="row-gap" style="justify-content: space-between; margin-top: 14px;">
+        <label class="inline-check"><input type="checkbox" id="guideDontShowAgain" /> Đã hiểu, không tự mở lại lần sau</label>
+        <button type="button" class="btn btn-sm btn-primary" data-close="guideModal">Bắt đầu</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="fortuneHistoryModal" aria-hidden="true">
+    <div class="modal-box glass-panel modal-wide">
+      <button type="button" class="close-btn" data-close="fortuneHistoryModal">×</button>
+      <h2>Nhật ký quẻ đã gieo</h2>
+      <p class="muted">Lưu cục bộ theo ngày (GMT+7) trên trình duyệt này.</p>
+      <div class="history-list" id="fortuneHistoryList"></div>
     </div>
   </div>
 
